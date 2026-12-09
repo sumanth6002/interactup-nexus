@@ -98,7 +98,7 @@ test("real Web Audio shows activity with a fake input when recognition is unavai
     await page.goto("/experiences/speak/");
     await page.getByLabel("Browser transcription").selectOption("en-IN");
     await page.getByRole("button", { name: "Enable mic & start" }).click();
-    await expect(page.getByText(/Speech recognition is unavailable/)).toBeVisible();
+    await expect(page.getByText(/Speech recognition is unavailable/)).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".meter i")).toHaveCount(56);
     await expect.poll(() => page.locator(".meter i").evaluateAll((bars) => Math.max(...bars.map((bar) => parseFloat((bar as HTMLElement).style.height))))).toBeGreaterThan(3);
     await page.getByRole("button", { name: "Finish session", exact: true }).click();

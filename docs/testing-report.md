@@ -1,5 +1,9 @@
 # Testing report
 
+## Model detailing and interactive room controls
+
+The production build and nine unit tests passed. All 28 browser scenarios passed across the local suite, targeted reruns and live verification. The live checks covered the image-free startup, controls anchored to models, the speaking drill, campaign composition changes, mobile room activities, the full Market Challenge, and navigation with reduced motion and WebGL disabled. Chrome emulated the phone viewports. The accessibility scan passed across 11 routes. The speaking test also verified the local meter with a synthetic microphone. [Live district](https://interactup-nexus-two.vercel.app/)
+
 ## Persistent 3D district
 
 The static build generates 36 pages and an offline shell of 58 resources. Nine unit tests passed. All 25 browser scenarios passed across a full local run and a focused rerun that scoped the poster proof to the correct canvas. The browser checks covered direct routes, location changes without remounting the 3D canvas, forward and reverse touch swipes, room motion while a mobile workspace scrolls, reduced motion, unavailable WebGL, and 11 WCAG A and AA route states in axe. Practice runs and file exports were exercised from their district workspaces.
