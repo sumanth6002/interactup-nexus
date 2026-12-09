@@ -7,7 +7,7 @@ The public listing requires the live site, source, walkthrough, project document
 - [x] Tools and AI disclosure and walkthrough script
 - [x] Word dossier template with entrant and link fields
 - [x] Build, browser suite, static export checks, and production dependency audit
-- [ ] Live deployed URL
+- [x] [Live deployed site](https://interactup-nexus-two.vercel.app/)
 - [ ] Public source repository or permitted Drive source link
 - [ ] Recorded walkthrough video and shareable URL
 - [ ] Drive folder with reviewer access

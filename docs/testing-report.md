@@ -1,6 +1,12 @@
 # Testing report
 
-Latest checks ran on 9 December 2026 with Node.js 24.16.0 and headless Chrome 158 on Windows.
+## 3D district release
+
+The district checks ran on 9 December 2026 with Node.js 24.16.0 and headless Chrome on Windows. Lint, the static production build, 9 unit tests and 32 Playwright checks passed. The build generated 36 static pages and 58 offline resources. The browser suite included axe accessibility checks across 11 route states and offline Table Mode.
+
+The public Vercel site passed three focused browser checks. They covered a full three-round market game on 360 × 740 and 390 × 844 touch viewports, camera rendering and stop navigation at 390 × 844, and keyboard navigation with reduced motion and WebGL disabled. A separate touch test swiped forward and back through the live district in Chrome mobile emulation. The desktop map also selected a destination by clicking its 3D model in the local production build. Real-device Safari remains to be checked. [Live district](https://interactup-nexus-two.vercel.app/)
+
+## Previous homepage release
 
 ## Production build
 
@@ -28,7 +34,7 @@ The suite covers the tested states in Chromium. Real microphones, browser speech
 
 ## Deployment checks
 
-Checked all 37 exported HTML files, 79 internal route and asset paths, and 40 anchor targets. The 50 offline resources resolved. The local production server returned HTTP 200 for the main, programme and immersion pages, and the manifest and worker files returned revalidation headers. The npm registry audit endpoint was unavailable for a fresh dependency scan. Vercel configuration publishes `out/` with trailing-slash routes. The public HTTPS deployment remains to be verified after publishing.
+Checked all 37 exported HTML files, 79 internal route and asset paths, and 40 anchor targets. The 50 offline resources resolved. The local production server returned HTTP 200 for the main, programme and immersion pages, and the manifest and worker files returned revalidation headers. The npm registry audit endpoint was unavailable for a fresh dependency scan. Vercel configuration publishes `out/` with trailing-slash routes.
 
 ## Visual inspection
 
