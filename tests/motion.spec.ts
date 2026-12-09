@@ -1,47 +1,7 @@
 import { expect, test } from "@playwright/test";
 
-test("hero reacts to the pointer and the documentary changes with native scroll", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+test("Delhi, market and workspace state changes animate actual content", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  const hero = page.locator(".hero-wrap");
-  await hero.evaluate((node) => node.scrollIntoView({ block: "start", behavior: "instant" }));
-  const bounds = await hero.boundingBox();
-  expect(bounds).not.toBeNull();
-  const { x, y, width } = bounds!;
-  await expect.poll(async () => {
-    await page.mouse.move(x + width * .6, y + 100);
-    await page.mouse.move(x + width * .88, y + 200, { steps: 3 });
-    return hero.evaluate((el) => parseFloat((el as HTMLElement).style.getPropertyValue("--hero-x")));
-  }).toBeGreaterThan(.55);
-  await page.mouse.move(1, 1);
-  await expect.poll(() => hero.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--hero-x"))).toBe("");
-
-  const art = page.locator(".doc-art");
-  const ring = art.evaluate((node) => getComputedStyle(node, "::before").animationName);
-  expect(await ring).toBe("doc-ring");
-  const top = await art.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top - 700);
-  await expect.poll(() => art.evaluate((node) => getComputedStyle(node, "::before").scale)).not.toBe("none");
-  const entering = await art.evaluate((node) => getComputedStyle(node, "::before").scale);
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top - 160);
-  await expect.poll(() => art.evaluate((node) => getComputedStyle(node, "::before").scale)).not.toBe(entering);
-  await expect(page.getByRole("heading", { name: /Take the floor/ })).toBeVisible();
-});
-
-test("Lab, Delhi and market state changes animate actual content", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Make your case" }).click();
-  await expect(page.locator(".lab-demo")).toHaveAttribute("data-experience", "pitch");
-  await expect(page.locator(".lab-demo .lab-sample")).toHaveCSS("animation-name", "lab-inset");
-  await page.getByRole("button", { name: "Next beat" }).click();
-  await expect(page.locator(".lab-sample blockquote")).toHaveText("Audience");
-  await page.getByRole("button", { name: "Give ideas a look" }).click();
-  const campaign = page.locator(".lab-demo[data-experience=admack]");
-  await expect(campaign.getByRole("link", { name: "Open workspace" })).toHaveAttribute("href", "/experiences/admack/");
-  await expect(campaign.getByRole("button", { name: "Change ink" })).toHaveCount(0);
-
   await page.goto("/immersion/");
   await page.getByRole("button", { name: "Qutub Minar", exact: true }).click();
   await expect(page.getByRole("button", { name: "Qutub Minar", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -81,10 +41,6 @@ test("Lab, Delhi and market state changes animate actual content", async ({ page
 test("reduced motion keeps the composition and interactive route usable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.locator(".hero-depth")).toHaveCSS("animation-name", "none");
-  await expect(page.locator(".doc-stage span").first()).toHaveCSS("animation-name", "none");
-  await expect(page.getByRole("heading", { name: /Potential\s*in motion\./i })).toBeVisible();
   await page.goto("/immersion/");
   await page.getByRole("button", { name: "Janpath Market", exact: true }).click();
   await expect(page.locator(".delhi-route-detail h3")).toHaveText("Janpath Market");

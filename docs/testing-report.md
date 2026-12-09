@@ -1,6 +1,10 @@
 # Testing report
 
-## 3D district release
+## Persistent 3D district
+
+The static build generates 36 pages and an offline shell of 58 resources. Nine unit tests passed. All 25 browser scenarios passed across a full local run and a focused rerun that scoped the poster proof to the correct canvas. The browser checks covered direct routes, location changes without remounting the 3D canvas, forward and reverse touch swipes, room motion while a mobile workspace scrolls, reduced motion, unavailable WebGL, and 11 WCAG A and AA route states in axe. Practice runs and file exports were exercised from their district workspaces.
+
+## Initial district release
 
 The district checks ran on 9 December 2026 with Node.js 24.16.0 and headless Chrome on Windows. Lint, the static production build, 9 unit tests and 32 Playwright checks passed. The build generated 36 static pages and 58 offline resources. The browser suite included axe accessibility checks across 11 route states and offline Table Mode.
 

@@ -3,7 +3,7 @@
 | Workspace | What you can do | Output |
 | --- | --- | --- |
 | Programme directory and Opportunity Explorer | Search, filter by audience and skill, compare up to three programmes, save to Passport | Saved opportunities |
-| 3D District | Scroll through Janpath Market, Speaking Arena, Delhi Immersion and Campus Commons. The district map and keyboard-accessible stop links connect visitors to each tool. | Direct links to each stop and its workspaces |
+| 3D District | Explore Janpath Market, Speaking Arena, Delhi Immersion, Campus Commons, Project Workshop, Programme Library and Welcome Desk. The camera walks between stops and stays with you as workspaces open. The map and route links are available across the site. | Direct links to each stop and workspace |
 | Homepage Delhi Market Challenge | Pick one of three products, set its price and choose how to attract buyers. Match three crowds, balance setup and clearance costs, and aim for 450 fictional credits. | Three-round receipt in Growth Passport |
 | Virtual Speaking Arena | Choose a room, use a prompt or write your own, run the timer with or without a mic, optionally enable browser transcription | Voice Receipt PNG and summary |
 | Market Challenge | Interview buyers, negotiate supplier prices, buy stock, price an offer and trade three segments | Credit ledger, stock and market results |

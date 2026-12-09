@@ -1,10 +1,10 @@
 # InteractUp — Experience Your Potential
 
-A competition concept for the InteractUp Nexus National Hackathon. The homepage opens in an explorable 3D district that connects a playable Janpath market, Speaking Arena, Delhi Immersion and Campus Commons. Visitors can also rehearse a pitch or design a campaign. Faculty can generate a Delhi itinerary and budget draft. Students can prepare a chapter proposal or host a timed group discussion.
+A competition concept for the InteractUp Nexus National Hackathon. The entire site runs inside an explorable 3D district. Scroll through seven stops or use the map to jump to one. Programmes, practice, cohort planning and campus tools open as workspaces inside the same district and keep their own shareable links.
 
-![Desktop homepage and Cherry & Glacier artwork](docs/images/home-desktop.webp)
+![Janpath Market entrance and playable stall](docs/images/home-desktop.webp)
 
-[Mobile homepage](docs/images/home-mobile.webp) · [Experience Lab](docs/images/experience-lab.webp) · [Institution Studio](docs/images/institution-studio.webp)
+[District map](docs/images/district-map.webp) · [Mobile entrance](docs/images/home-mobile.webp) · [Experience Lab](docs/images/experience-lab.webp) · [Institution Studio](docs/images/institution-studio.webp)
 
 ## Run locally
 

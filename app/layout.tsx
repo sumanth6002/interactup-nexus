@@ -2,11 +2,10 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./styles.css";
 import "./motion.css";
-import "./journey.css";
-import "./editorial.css";
 import "./artwork.css";
 import "./market-gateway.css";
-import { Footer, Header } from "../components/site";
+import "./district-site.css";
+import { DistrictSite } from "../components/district-site";
 import { ArtworkMotion } from "../components/artwork-motion";
 
 const siteUrl = process.env.SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
@@ -25,9 +24,8 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image" },
 };
-export const viewport: Viewport = { themeColor: "#C6E8FA" };
+export const viewport: Viewport = { themeColor: "#211823" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en-IN"><body><a href="#main" className="skip-link">Skip to content</a><Header />
-    <main id="main" tabIndex={-1}>{children}</main><Footer /><ArtworkMotion /></body></html>;
+  return <html lang="en-IN"><body><DistrictSite>{children}</DistrictSite><ArtworkMotion /></body></html>;
 }

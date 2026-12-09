@@ -3,7 +3,7 @@ import { createDistrictModels, locations } from "./district-models";
 
 export type DistrictDisplay = { round: number; good: number; sold: number | null };
 type Frame = DistrictDisplay & {
-  stop: number; x: number; y: number; age: number; overview: number; reduced: boolean;
+  stop: number; x: number; y: number; age: number; overview: number; reduced: boolean; interior: number; walk: number;
 };
 
 export function createDistrictRenderer(canvas: HTMLCanvasElement) {
@@ -23,8 +23,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
   const ray = new THREE.Raycaster();
   scene.add(new THREE.HemisphereLight("#ffe4ba", "#755b86", 2.25));
   const key = new THREE.DirectionalLight("#ffcc9b", 3.05);
-  key.position.set(-14, 24, -2);
-  key.target.position.set(0, 0, -14);
+  key.position.set(-18, 24, -2);
+  key.target.position.set(-4, 0, -14);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   key.shadow.camera.left = -23; key.shadow.camera.right = 23;
@@ -61,7 +61,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     scene.add(shadow);
   }
 
-  const { goods, visitors, pickTargets, light } = createDistrictModels(scene);
+  const { goods, visitors, pickTargets, light, route, beacon } = createDistrictModels(scene);
   const look = new THREE.Vector3();
   const aim = new THREE.Vector3();
   const position = new THREE.Vector3();
@@ -71,7 +71,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
   const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
 
   function resize(w: number, h: number) {
-    width = w; height = h; narrow = w <= 760;
+    width = w; height = h; narrow = w <= 820;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, narrow ? 1.35 : 1.65));
     renderer.setSize(w, h, false);
   }
@@ -82,23 +82,25 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     const t = THREE.MathUtils.smoothstep(stop - index, 0, 1);
     const [x, , z] = locations[index];
     const [nextX, , nextZ] = locations[index + 1];
-    const side = Math.cos(stop * Math.PI) * 3.1;
+    const side = Math.cos(stop * Math.PI) * 3.1 + frame.interior * (1.95 - frame.walk * 2);
     const centerX = THREE.MathUtils.lerp(x, nextX, t);
     const centerZ = THREE.MathUtils.lerp(z, nextZ, t);
-    look.set(centerX, 1.18, centerZ);
-    const distance = narrow ? 17.25 : 11.5;
-    position.set(centerX + side + frame.x * .62, 5.45 + frame.y * .45, centerZ + distance);
-    aim.set(0, 0, -14);
-    desired.set(narrow ? 12 : 31, narrow ? 23 : 22, narrow ? 31 : 18);
+    look.set(centerX, 1.18 + frame.walk * .36, centerZ);
+    const distance = (narrow ? 17.25 : 11.5) + frame.interior * ((narrow ? 1.4 : 2.95) - frame.walk * 2.95);
+    position.set(centerX + side + frame.x * .62, 5.45 + frame.y * .45 + frame.interior * (1.35 - frame.walk * 1.64), centerZ + distance);
+    aim.set(-4.6, 0, -16);
+    desired.set(narrow ? 6 : 30, narrow ? 37 : 29, narrow ? 51 : 25);
     const blend = frame.overview;
     look.lerp(aim, blend);
     position.lerp(desired, blend);
-    const shiftX = narrow ? 0 : THREE.MathUtils.lerp(.185, -.09, blend);
-    const shiftY = narrow ? THREE.MathUtils.lerp(.199, 0, blend) : THREE.MathUtils.lerp(.008, -.045, blend);
+    const shiftX = narrow ? -.035 * blend : THREE.MathUtils.lerp(.185 + frame.interior * .115, 0, blend);
+    const shiftY = narrow ? THREE.MathUtils.lerp(.199 + frame.interior * .117, 0, blend) : THREE.MathUtils.lerp(.008, -.045, blend);
     camera.setViewOffset(width, height, width * shiftX, height * shiftY, width, height);
     camera.position.copy(position);
     camera.lookAt(look);
     fog.density = THREE.MathUtils.lerp(.027, .012, blend);
+    route.getPoint(stop / (locations.length - 1), beacon.position);
+    beacon.position.y += .115;
 
     const age = frame.reduced ? 4 : frame.age;
     for (let product = 0; product < goods.length; product++) {

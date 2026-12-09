@@ -5,39 +5,26 @@
   --motion-snap: cubic-bezier(.16,.84,.26,1);
 }
 
-.hero-depth {transform:rotate(-3deg);perspective:1000px}
-.hero-visual .poster {isolation:isolate}
-.hero-visual .poster img {transform-origin:43% 54%}
 
-.programme-section,.programme-directory {
+.programme-directory {
   background-image:radial-gradient(ellipse at 96% 14%,#c6e8fad9,transparent 59%),repeating-radial-gradient(ellipse at 99% 13%,transparent 0 41px,#790c3514 42px,transparent 43px 62px);
 }
-.home-index,.directory-list {background:#f6f8fce8}
+.directory-list {background:#f6f8fce8}
 .directory-row {padding-inline:clamp(.75rem,2vw,1.5rem)}
-:is(.home-index-row,.directory-row) {position:relative;isolation:isolate}
-:is(.home-index-row,.directory-row)::before {
+.directory-row {position:relative;isolation:isolate}
+.directory-row::before {
   content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(105deg,#c6e8fa 6%,#e1f2f9 63%,#f6f8fc 100%);
   transform:scaleX(0);transform-origin:left;opacity:.6;
 }
-:is(.home-index-row,.directory-row):is(:hover,:focus-within)::before {transform:scaleX(1);opacity:1}
-.home-index-row > a:nth-child(2) strong,.directory-row h2 a {display:inline-flex;align-items:center;gap:.45em}
+.directory-row:is(:hover,:focus-within)::before {transform:scaleX(1);opacity:1}
+.directory-row h2 a {display:inline-flex;align-items:center;gap:.45em}
 .programme-link-title {display:inline-block;min-width:0}
 .title-arrow {color:var(--cherry);transform:translate(-.18rem,.18rem);opacity:.52}
-:is(.home-index-row,.directory-row):is(:hover,:focus-within) .title-arrow {transform:translate(.12rem,-.12rem);opacity:1}
+.directory-row:is(:hover,:focus-within) .title-arrow {transform:translate(.12rem,-.12rem);opacity:1}
 .impact-graphic svg {touch-action:pan-y}
 .impact-graphic .impact-dot {transform-box:fill-box;transform-origin:center;scale:var(--dot-scale,1)}
 .impact-graphic .impact-dot:hover {--dot-scale:1.9}
-.lab-demo {position:relative;isolation:isolate;overflow:hidden}
-.lab-demo::before {content:"";position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.08;pointer-events:none;clip-path:polygon(0 0, 44% 0, 15% 100%, 0 100%)}
-.lab-sample blockquote {text-wrap:balance}
-.lab-preview-description {position:relative}
-.lab-demo[data-experience="market"] .lab-sample {font-variant-numeric:tabular-nums}
-.lab-demo[data-experience="pitch"] .lab-sample {background:var(--butter);padding:clamp(1rem,3vw,2rem);border:0}
-.lab-demo[data-experience="admack"] {grid-template-columns:1fr}
-.lab-tabs button {position:relative;isolation:isolate}
-.lab-tabs button::after {content:"";position:absolute;inset:auto .55rem .28rem;border-bottom:2px solid currentColor;transform-origin:left;scale:0 1}
-.lab-tabs button:is(:hover,:focus-visible)::after {scale:1 1}
 
 .dossier details > p {transform-origin:left top}
 .path-steps li {border-top-color:var(--line)}
@@ -73,24 +60,11 @@
 .delhi-stop-copy h3 + p {margin-top:.45rem}
 .delhi-route-stops {display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem;padding:0;list-style:none}
 
-[data-programme-link][data-transition-origin] .programme-link-title {view-transition-name:programme-title}
-.programme-detail h1 {view-transition-name:programme-title}
 
 @media (prefers-reduced-motion:no-preference) {
-  .hero-title > span {animation:headline-pressure 620ms var(--motion-snap) both}
-  .hero-title .second-line {animation-name:headline-echo;animation-delay:55ms}
-  .hero-depth {animation:poster-settle 920ms var(--motion-snap) both}
-  .hero-visual .hero-spark {transform:translate(calc(var(--hero-x,0) * -17px),calc(var(--hero-y,0) * -11px));transition:transform var(--motion-fast) var(--motion-snap)}
-  .hero-depth .poster {transform:rotateY(calc(var(--hero-x,0) * 5deg)) rotateX(calc(var(--hero-y,0) * -4deg));transition:transform var(--motion-fast) var(--motion-snap)}
-  .hero-depth {rotate:calc(var(--hero-x,0) * 1.4deg);transition:rotate var(--motion-fast) var(--motion-snap)}
-  :is(.home-index-row,.directory-row)::before {transition:transform 270ms var(--motion-snap),opacity 160ms ease-out}
+  .directory-row::before {transition:transform 270ms var(--motion-snap),opacity 160ms ease-out}
   .title-arrow {transition:transform 190ms var(--motion-snap),opacity 160ms ease-out}
   .impact-graphic .impact-dot {transition:cx 700ms var(--ease),cy 700ms var(--ease),scale var(--motion-fast) var(--motion-snap)}
-  .lab-tabs button::after {transition:scale var(--motion-fast) var(--motion-snap)}
-  .lab-demo::before {animation:lab-sweep var(--motion-long) var(--motion-snap) both}
-  .lab-demo .lab-preview-description {animation:lab-slide var(--motion-medium) var(--motion-snap) both}
-  .lab-demo .lab-sample {animation:lab-inset var(--motion-medium) var(--motion-snap) both}
-  .lab-sample blockquote {animation:lab-slide var(--motion-fast) var(--motion-snap) both}
   .dossier details[open] > p {animation:dossier-unfold var(--motion-medium) var(--motion-snap) both}
   .path-steps li::after {animation:route-trace var(--motion-medium) var(--motion-snap) var(--step-delay,0ms) both}
   .itinerary-flow li:not(:last-child)::after {animation:route-drop var(--motion-medium) var(--motion-snap) var(--step-delay,0ms) both}
@@ -106,12 +80,7 @@
   .delhi-stop-copy {animation:lab-slide var(--motion-medium) var(--motion-snap) both}
 }
 
-@keyframes headline-pressure {from {transform:translateX(-.11em) scaleX(.96);opacity:.62} to {transform:none;opacity:1}}
-@keyframes headline-echo {from {transform:translateX(.11em) scaleX(1.045)} to {transform:none}}
-@keyframes poster-settle {from {transform:translateY(16px) rotate(-6deg)} to {transform:rotate(-3deg)}}
-@keyframes lab-sweep {from {transform:translateX(-55%)} to {transform:none}}
 @keyframes lab-slide {from {translate:0 .72rem} to {translate:0 0}}
-@keyframes lab-inset {from {clip-path:inset(0 11% 0 0);translate:.75rem 0} to {clip-path:inset(0);translate:0 0}}
 @keyframes dossier-unfold {from {clip-path:inset(0 0 65% 0);transform:translateY(-.3rem)} to {clip-path:inset(0);transform:none}}
 @keyframes route-trace {from {scale:0 1} to {scale:1 1}}
 @keyframes route-drop {from {scale:1 0} to {scale:1 1}}
@@ -122,21 +91,15 @@
 
 @supports (animation-timeline:view()) {
   @media (prefers-reduced-motion:no-preference) {
-    .doc-art {view-timeline-name:--documentary;view-timeline-axis:block}
-    .doc-art::before {animation:doc-ring 1ms linear both;animation-timeline:--documentary;animation-range:entry 0% exit 80%}
-    .doc-captions {animation:doc-captions 1ms linear both;animation-timeline:--documentary;animation-range:entry 12% cover 50%}
     .impact-graphic {view-timeline-name:--impact;view-timeline-axis:block}
     .impact-graphic .orbit {transform-origin:160px 145px;animation:orbit-drift 1ms linear both;animation-timeline:--impact;animation-range:entry 4% exit 65%}
   }
 }
-@keyframes doc-ring {from {scale:1.22;translate:0 3%} to {scale:.91;translate:0 -2%}}
-@keyframes doc-captions {from {opacity:.2;translate:0 .5rem} to {opacity:1;translate:0 0}}
 @keyframes draw-story {from {stroke-dashoffset:1} to {stroke-dashoffset:0}}
 @keyframes cash-pin {from {opacity:0} to {opacity:1}}
 @keyframes orbit-drift {from {rotate:-13deg} to {rotate:18deg}}
 
 @media (max-width:640px) {
-  .home-index-row .title-arrow {opacity:1;transform:none}
   .delhi-route-heading,.delhi-route-board {grid-template-columns:1fr}
   .delhi-route-detail {border-inline-start:0;border-top:1px solid var(--line)}
 }

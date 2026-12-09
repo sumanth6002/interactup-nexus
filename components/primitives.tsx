@@ -30,8 +30,7 @@ export function PageHeader({ label, title, copy, children, tone = "glacier" }: {
 }) {
   return <header className={"page-hero tone-" + tone}>
     <div className="wrap page-hero-inner">
-      <div><SectionMark>{label}</SectionMark><h1>{title}</h1><p>{copy}</p>{children}</div>
-      <Ribbon />
+      <SectionMark>{label}</SectionMark><h1 tabIndex={-1}>{title}</h1><p>{copy}</p>{children}
     </div>
   </header>;
 }

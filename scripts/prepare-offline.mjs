@@ -5,10 +5,10 @@ import { join } from "node:path";
 const root = "out";
 const pages = ["/", "/programmes/", "/experiences/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/passport/", "/community/table/", "/offline/"];
 const media = [
-  "/media/megaphone.webp", "/media/megaphone-small.webp", "/media/interactup-official.png",
-  "/media/interactup-mark.webp", "/media/documentary-triptych.webp", "/media/janpath-diorama.webp", "/manifest.webmanifest",
+  "/media/interactup-official.png", "/media/interactup-mark.webp", "/media/delhi.webp", "/manifest.webmanifest",
   "/media/district-market.webp", "/media/district-arena.webp", "/media/district-immersion.webp",
-  "/media/district-campus.webp", "/media/district-map.webp",
+  "/media/district-campus.webp", "/media/district-workshop.webp", "/media/district-library.webp",
+  "/media/district-welcome.webp", "/media/district-map.webp",
 ];
 const staticFiles = (await readdir(join(root, "_next/static"), { recursive: true, withFileTypes: true }))
   .filter((file) => file.isFile() && !file.name.endsWith(".map"))

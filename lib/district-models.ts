@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 
 export const locations = [
   [-2.2, 0, 1.2], [1.65, 0, -9.6], [-2.25, 0, -20.4], [1.5, 0, -31.2],
+  [-9.2, 0, -31.7], [-13.4, 0, -21.3], [-12.4, 0, -9.2],
 ] as const;
 
 const copper = "#c58252", paper = "#efd5a1";
@@ -247,9 +248,77 @@ export function createDistrictModels(scene: THREE.Scene) {
   }
   sign(commons, "COMMONS", "04  /  CAMPUS", 2.13, .48, [0, .39, 2.16]);
 
+  const workshop = displays[4];
+  box(workshop, ink, [4.55, 2.37, .2], [0, 1.53, -1.02]);
+  box(workshop, brass, [4.75, .17, .3], [0, 2.78, -1]);
+  for (const x of [-2.24, 2.24]) box(workshop, brass, [.17, 2.64, .31], [x, 1.39, -1]);
+  for (let row = 0; row < 5; row++) for (let column = 0; column < 15; column++) {
+    const peg = drum(workshop, row === 3 ? stone : brass, [.046, .035, .046], [-1.91 + column * .273, .71 + row * .367, -.895]);
+    peg.rotation.x = Math.PI / 2;
+    peg.castShadow = false;
+  }
+  for (const [i, mat] of [blue, cream, wine].entries()) {
+    box(workshop, mat, [.72, .66, .08], [-1.35 + i * 1.35, 1.87, -.85]).rotation.z = (i - 1) * .14;
+    box(workshop, warm, [.52, .046, .021], [-1.35 + i * 1.35, 1.96, -.797]);
+  }
+  box(workshop, timber, [4.75, .18, 1.46], [0, 1.02, .34]);
+  for (const x of [-2.09, 2.09]) {
+    box(workshop, brass, [.17, .95, 1.05], [x, .53, .34]);
+    drum(workshop, ink, [.22, .11, .22], [x, .10, .82]);
+  }
+  for (const [i, mat] of [wine, blue, cream].entries()) {
+    box(workshop, mat, [.71, .067, .54], [-1.37 + i * 1.13, 1.14, .45]).rotation.y = (i - 1) * .23;
+  }
+  sign(workshop, "WORKSHOP", "05  /  PROJECTS LAB", 2.46, .47, [0, .69, 1.07]);
+
+  const library = displays[5];
+  for (const x of [-2.27, 0, 2.27]) box(library, brass, [.12, 2.91, .68], [x, 1.51, -.78]);
+  box(library, ink, [4.5, 2.77, .1], [0, 1.53, -1.08]);
+  for (let shelf = 0; shelf < 4; shelf++) {
+    const y = .39 + shelf * .72;
+    box(library, timber, [4.65, .095, .75], [0, y, -.74]);
+    box(library, warm, [4.45, .017, .02], [0, y - .04, -.35]);
+    if (shelf === 3) continue;
+    for (let i = 0; i < 16; i++) {
+      const height = .27 + (i * 3 + shelf * 2) % 7 * .045;
+      const x = -2.12 + i * .276 + (i >= 8 ? .12 : 0);
+      box(library, [wine, cream, blue, stone][(i + shelf * 3) % 4], [.182, height, .33], [x, y + .055 + height / 2, -.65]).rotation.z = i % 5 === 0 ? -.09 : 0;
+      box(library, cream, [.12, .025, .011], [x, y + height * .74, -.48]).castShadow = false;
+    }
+  }
+  drum(library, ink, [1.94, .18, 1.94], [0, .16, 1.39]);
+  drum(library, brass, [.24, .51, .24], [0, .4, 1.39]);
+  drum(library, timber, [1.39, .12, 1.39], [0, .68, 1.39]);
+  for (const side of [-1, 1]) box(library, cream, [.34, .054, .47], [side * .17, .77, 1.34]).rotation.z = side * .13;
+  sign(library, "LIBRARY", "06  /  PROGRAMMES", 2.25, .49, [0, 3.03, -.37]);
+
+  const welcome = displays[6];
+  const halo = new THREE.TorusGeometry(1.55, .046, 8, 60);
+  mount(welcome, halo, cold, [1.15, 1, 1], [0, 1.84, -1.24]);
+  mount(welcome, halo, warm, [1.03, .91, 1], [0, 1.84, -1.23]);
+  const desk = new THREE.Group();
+  welcome.add(desk);
+  for (const [i, mat] of [wine, timber, wine].entries()) {
+    const panel = box(desk, mat, [1.51, .98, .25], [(i - 1) * 1.4, .59, .74 - Math.abs(i - 1) * .21]);
+    panel.rotation.y = (i - 1) * .3;
+    const top = box(desk, brass, [1.55, .064, .68], [panel.position.x, 1.09, panel.position.z - .17]);
+    top.rotation.y = panel.rotation.y;
+  }
+  sign(welcome, "INTERACTUP", "07  /  WELCOME DESK", 2.33, .54, [0, 1.92, -1.03]);
+  for (const x of [-2.52, 2.52]) {
+    drum(welcome, stone, [.49, .42, .49], [x, .27, -.3]);
+    const plant = standard("#4e736d", .1, .78);
+    for (let leaf = 0; leaf < 5; leaf++) {
+      const leafMesh = mount(welcome, sphere, plant, [.12, .49, .19], [x + (leaf - 2) * .1, .63, -.3]);
+      leafMesh.rotation.z = (leaf - 2) * -.27;
+    }
+  }
+
   const route = new THREE.CatmullRomCurve3(locations.map(([x, , z]) => new THREE.Vector3(x + 3.1, -.12, z)));
-  const rail = new THREE.TubeGeometry(route, 95, .035, 5, false);
+  const rail = new THREE.TubeGeometry(route, 170, .035, 5, false);
   mount(scene, rail, warm, [1, 1, 1], [0, 0, 0]).castShadow = false;
+  const beacon = mount(scene, sphere, warm, [.19, .19, .19], [0, 0, 0]);
+  beacon.castShadow = false;
   const trailCoordinates: number[] = [];
   for (let index = 0; index <= 100; index++) {
     const point = route.getPoint(index / 100);
@@ -265,5 +334,5 @@ export function createDistrictModels(scene: THREE.Scene) {
     item.userData.stop = index; scene.add(item);
     return item;
   });
-  return { goods, visitors, pickTargets, light };
+  return { goods, visitors, pickTargets, light, route, beacon };
 }

@@ -2,28 +2,29 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { createDistrictRenderer, DistrictDisplay } from "../lib/district-renderer";
-import { districtStops } from "../lib/district-stops";
 
 type Props = {
   district: RefObject<HTMLElement | null>;
   display: DistrictDisplay;
+  route: string;
+  room: number | null;
   overview: boolean;
   onStopChange: (stop: number) => void;
   onSelect: (stop: number) => void;
 };
 
-export function DistrictCanvas({ district, display, overview, onStopChange, onSelect }: Props) {
+export function DistrictCanvas({ district, display, route, room, overview, onStopChange, onSelect }: Props) {
   const [world, setWorld] = useState<"loading" | "ready" | "fallback">("loading");
   const surface = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const redraw = useRef<() => void>(undefined);
-  const read = useEffectEvent(() => ({ ...display, overview }));
+  const read = useEffectEvent(() => ({ ...display, overview, route, room }));
   const reportStop = useEffectEvent((stop: number) => onStopChange(stop));
   const selectStop = useEffectEvent((stop: number) => onSelect(stop));
 
   useEffect(() => {
     redraw.current?.();
-  }, [display.good, display.round, display.sold, overview]);
+  }, [display.good, display.round, display.sold, overview, route]);
 
   useEffect(() => {
     const root = district.current;
@@ -32,16 +33,19 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
     if (!root || !view || !canvas) return;
 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const sections = districtStops.map(({ id }) => document.getElementById(id)!);
+    let sections: HTMLElement[] = [];
+    let lastRoute: string | undefined;
     let renderer: ReturnType<typeof createDistrictRenderer> | undefined;
     let stopped = false, lost = false, visible = true, frame = 0;
-    let current = -1, target = 0, stop = 0, overviewBlend = 0, shot = -1, sale = -1;
+    let current = -1, homeChapter = -1, target = 0, stop = 0, overviewBlend = 0, shot = -1, sale = -1;
     let last = 0, saleAt = -6, x = 0, y = 0, targetX = 0, targetY = 0;
+    let walk = 0, targetWalk = 0, interior = 0;
     let width = 1, height = 1, top = 0;
 
     function render(time: number) {
       frame = 0;
       if (!renderer || !visible || document.hidden) return;
+      readPosition(false);
       const seconds = time / 1000;
       const state = read();
       if (state.round !== shot || (state.sold ?? -1) !== sale) {
@@ -52,13 +56,17 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
       const speed = motion.matches ? 1 : 1 - Math.exp(-Math.min(.1, seconds - last) * 6);
       last = seconds;
       const nextOverview = state.overview ? 1 : 0;
+      const nextInterior = state.room === null ? 0 : 1;
       stop += (target - stop) * speed;
       overviewBlend += (nextOverview - overviewBlend) * speed;
+      interior += (nextInterior - interior) * speed;
+      walk += (targetWalk - walk) * speed;
       x += (targetX - x) * speed;
       y += (targetY - y) * speed;
       const age = seconds - saleAt;
-      renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, reduced: motion.matches });
+      renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, walk, interior, reduced: motion.matches });
       if (!motion.matches && (Math.abs(target - stop) + Math.abs(nextOverview - overviewBlend) +
+        Math.abs(nextInterior - interior) + Math.abs(targetWalk - walk) +
         Math.abs(targetX - x) + Math.abs(targetY - y) > .004 || (sale > 0 && age < 2.75))) enqueue();
     }
 
@@ -66,7 +74,21 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
       if (renderer && visible && !frame && !document.hidden) frame = requestAnimationFrame(render);
     }
 
-    function readPosition() {
+    function readPosition(requestFrame = true) {
+      const state = read();
+      if (state.route !== lastRoute) {
+        sections = state.room === null ? Array.from(root!.querySelectorAll<HTMLElement>(".district-chapter")) : [];
+        lastRoute = state.route;
+      }
+      if (state.room !== null) {
+        current = target = state.room;
+        const depth = Math.max(window.scrollY, root!.scrollTop);
+        targetWalk = motion.matches ? 0 : Math.max(0, Math.min(depth / (height * 1.25), 1));
+        if (requestFrame) enqueue();
+        return;
+      }
+      if (!sections.length) return;
+      targetWalk = 0;
       const local = top - root!.getBoundingClientRect().top;
       let chapter = 0;
       for (let i = 1; i < sections.length; i++) {
@@ -77,12 +99,15 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
       const ratio = Math.max(0, (local - start) / Math.max(1, next - start));
       const previous = target;
       target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : Math.max(0, Math.min(1, (ratio - .53) / .47)));
-      if (chapter !== current) {
-        current = chapter;
+      current = chapter;
+      if (chapter !== homeChapter) {
+        homeChapter = chapter;
         reportStop(chapter);
       }
-      if (previous !== target) enqueue();
+      if (requestFrame && previous !== target) enqueue();
     }
+
+    function scroll() { readPosition(); }
 
     function resize() {
       width = view!.clientWidth;
@@ -137,7 +162,8 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
     intersection.observe(view);
     observer.observe(view);
     observer.observe(root);
-    window.addEventListener("scroll", readPosition, { passive: true });
+    window.addEventListener("scroll", scroll, { passive: true });
+    root.addEventListener("scroll", scroll, { passive: true });
     document.addEventListener("visibilitychange", enqueue);
     canvas.addEventListener("pointermove", move);
     canvas.addEventListener("pointerleave", leave);
@@ -149,7 +175,9 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
     void import("../lib/district-renderer").then(({ createDistrictRenderer }) => {
       if (stopped || lost) return;
       renderer = createDistrictRenderer(canvas);
+      readPosition(false);
       stop = target;
+      interior = read().room === null ? 0 : 1;
       resize();
       cancelAnimationFrame(frame);
       render(performance.now());
@@ -162,7 +190,8 @@ export function DistrictCanvas({ district, display, overview, onStopChange, onSe
       observer.disconnect();
       cancelAnimationFrame(frame);
       renderer?.dispose();
-      window.removeEventListener("scroll", readPosition);
+      window.removeEventListener("scroll", scroll);
+      root.removeEventListener("scroll", scroll);
       document.removeEventListener("visibilitychange", enqueue);
       canvas.removeEventListener("pointermove", move);
       canvas.removeEventListener("pointerleave", leave);

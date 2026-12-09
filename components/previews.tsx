@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight, Radio } from "lucide-react";
-import { Action, Field, Ribbon } from "./primitives";
+import { ArrowUpRight } from "lucide-react";
+import { Action, Field } from "./primitives";
 import { estimate, immersionTerms, money } from "../data/official";
-import { labs, programmes } from "../data/programmes";
+import { programmes } from "../data/programmes";
 
 const dots = Array.from({ length: 45 }, (_, index) => {
   const angle = index * Math.PI * (3 - Math.sqrt(5));
@@ -28,27 +28,6 @@ export function ImpactGraphic() {
     </svg>
     <button className="text-link" onClick={() => setSpread(!spread)} aria-pressed={spread}>{spread ? "Show constellation" : "Arrange campus dots"}</button>
   </div>;
-}
-
-const prompts = ["What should every student learn outside the classroom?", "Which small decision changed your week?", "Describe a future worth building."];
-const beats = ["Problem", "Audience", "Solution", "Business model", "Ask"];
-export function LabPreview() {
-  const [active, setActive] = useState(0);
-  const [prompt, setPrompt] = useState(0);
-  const [price, setPrice] = useState(28);
-  const [beat, setBeat] = useState(0);
-  const lab = labs[active];
-  const sold = Math.min(8, Math.max(0, 15 - Math.floor(price / 4)));
-  return <>
-    <div className="lab-tabs" aria-label="Experience previews">{labs.map(({ id, descriptor }, i) => <button key={id} onClick={() => setActive(i)} aria-pressed={i === active}>{descriptor}</button>)}</div>
-    <div className={"lab-demo tone-" + lab.color} data-experience={lab.id} key={lab.id}><div className="lab-preview-description"><Radio aria-hidden size={30} /><h3>{lab.name}</h3><p>{lab.text}</p><Action href={"/experiences/" + lab.id + "/"}>Open workspace</Action></div>
-      {lab.id !== "admack" && <div className="lab-sample">
-        {active === 0 && <><small>IMPROVISED SPEAKING PROMPT</small><blockquote key={prompt}>{prompts[prompt]}</blockquote><Ribbon /><button className="action action--outline" onClick={() => setPrompt((prompt + 1) % prompts.length)}>New prompt</button></>}
-        {active === 1 && <><small>DEMO · EIGHT NOTEBOOKS AT 14 CREDITS EACH</small><Field label={`Selling price: ${price} credits`}><input type="range" min={16} max={60} value={price} onChange={(e) => setPrice(+e.target.value)} /></Field><p aria-live="polite">{sold} sold · {sold * price} revenue · {sold * price - 112} after stock cost</p></>}
-        {active === 2 && <><small>PITCH OUTLINE · {beat + 1} / {beats.length}</small><blockquote key={beat}>{beats[beat]}</blockquote><button className="action action--outline" onClick={() => setBeat((beat + 1) % beats.length)}>Next beat</button></>}
-      </div>}
-    </div>
-  </>;
 }
 
 export function BudgetPreview() {

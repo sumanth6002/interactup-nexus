@@ -5,7 +5,7 @@ Before recording, open the production deployment and preload the homepage, Speak
 | Time | Show | Narration |
 | --- | --- | --- |
 | 0–15 s | In Janpath Market, keep notebooks at 23 credits and choose Street sign. Open the stall and show the counter and receipt. | “Each crowd shops differently. Pick your stock and promotion, set a price and see how close you come to 450 credits.” |
-| 15–28 s | Scroll into the Speaking Arena, open the district map and choose the arena from the model or the stop links. | “The district connects the market to speaking practice, fieldwork and campus collaboration. Every stop opens a tool you can use.” |
+| 15–28 s | Open the map, choose the Speaking Arena by clicking its landmark, then open the speaking workspace. Keep the camera travel and room visible. | “The district connects seven stops. When you open a workspace, the same world moves with you.” |
 | 28–50 s | Open Speaking Arena with a 30-second prompt. Enable the mic, speak briefly, then finish and show the Voice Receipt. | “The meter responds to the live microphone. The receipt uses available measurements. Timer-only practice works as well.” |
 | 50–68 s | Open Market Challenge. Negotiate, buy stock and sell in round one. | “Supplier terms and selling price change cash, demand and the stock left for the next segment.” |
 | 68–83 s | Edit a pitch beat. In AdMack, change composition and show the PNG export. | “A visitor can leave with an outline they rehearsed or artwork they created.” |

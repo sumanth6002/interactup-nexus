@@ -45,7 +45,7 @@ test("the homepage market fits and completes a three-round run on touch screens"
   }
 });
 
-test("the WebGL district redraws on mobile scroll and links all four stops", async ({ baseURL }) => {
+test("the WebGL district redraws on mobile scroll and stays mounted entering a room", async ({ baseURL }) => {
   const browser = await chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
@@ -61,9 +61,10 @@ test("the WebGL district redraws on mobile scroll and links all four stops", asy
       };
     });
     await page.goto("/");
-    const district = page.locator(".market-gateway");
+    const district = page.locator(".district-site");
     await expect(district.locator(".district-scene")).toHaveAttribute("data-world", "ready");
     await expect(district.locator("canvas")).toBeVisible();
+    const canvas = await district.locator("canvas").elementHandle();
     const frames = async () => Number(await page.locator("html").getAttribute("data-webgl-frames"));
     const openingFrames = await frames();
 
@@ -81,6 +82,11 @@ test("the WebGL district redraws on mobile scroll and links all four stops", asy
     await expect(district).toHaveAttribute("data-district-stop", "3");
     await page.getByRole("link", { name: "Host a discussion", exact: true }).tap();
     await expect(page).toHaveURL(/community\/table\/$/);
+    await expect(district).toHaveAttribute("data-room", "Campus Commons");
+    expect(await canvas?.evaluate((node) => node === document.querySelector(".district-scene canvas"))).toBe(true);
+    const beforePanelScroll = await frames();
+    await page.locator("#main").evaluate((node) => node.scrollTo({ top: 285, behavior: "instant" }));
+    await expect.poll(frames).toBeGreaterThan(beforePanelScroll + 2);
   } finally {
     await browser.close();
   }
@@ -97,7 +103,7 @@ test("district navigation stays usable with reduced motion and without WebGL", a
   await page.goto("/#district-immersion");
   const scene = page.locator(".district-scene");
   await expect(scene).toHaveAttribute("data-world", "fallback");
-  await expect(page.locator(".market-gateway")).toHaveAttribute("data-district-stop", "2");
+  await expect(page.locator(".district-site")).toHaveAttribute("data-district-stop", "2");
   await expect(page.getByRole("link", { name: "Build a cohort itinerary" })).toBeInViewport();
   const market = page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Market" });
   await market.focus();

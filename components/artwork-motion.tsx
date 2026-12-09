@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 export function ArtworkMotion() {
+  const pathname = usePathname();
   useEffect(() => {
     const scenes = Array.from(document.querySelectorAll<HTMLElement>("[data-artwork]"));
     if (!scenes.length) return;
@@ -16,16 +18,11 @@ export function ArtworkMotion() {
       frame = 0;
       if (reduced.matches || document.hidden) return;
       const viewport = window.innerHeight;
-      const scroll = window.scrollY;
       // Read every scene before writing styles so a single frame needs one layout.
       const measurements = [...nearby].map((scene) => {
         const bounds = scene.getBoundingClientRect();
         const height = Math.min(bounds.height, viewport);
         let amount = (viewport * .94 - bounds.top) / (viewport * .57 + height * .19);
-        if (scene.dataset.artwork === "cover") {
-          const introTop = scene.closest(".hero")?.getBoundingClientRect().top;
-          amount = (introTop === undefined ? scroll : -introTop) / Math.min(560, viewport * .72);
-        }
         if (scene.dataset.artwork === "photo") amount = (viewport * .97 - bounds.top) / (viewport * .75 + height * .27);
         return { scene, progress: Math.round(Math.min(1, Math.max(0, amount)) * 1000) / 1000 };
       });
@@ -66,7 +63,7 @@ export function ArtworkMotion() {
       else nearby.add(scene);
     }
 
-    window.addEventListener("scroll", schedule, { passive: true });
+    document.addEventListener("scroll", schedule, { passive: true, capture: true });
     window.addEventListener("resize", schedule, { passive: true });
     window.addEventListener("pageshow", schedule);
     document.addEventListener("visibilitychange", schedule);
@@ -75,14 +72,14 @@ export function ArtworkMotion() {
 
     return () => {
       observer?.disconnect();
-      window.removeEventListener("scroll", schedule);
+      document.removeEventListener("scroll", schedule, true);
       window.removeEventListener("resize", schedule);
       window.removeEventListener("pageshow", schedule);
       document.removeEventListener("visibilitychange", schedule);
       reduced.removeEventListener("change", syncPreference);
       cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

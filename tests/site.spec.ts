@@ -21,15 +21,9 @@ test("each entry point serves a pre-rendered page with unique metadata and one h
   expect(missing?.status()).toBe(404);
 });
 
-test("homepage previews and native navigation work with browser history", async ({ page }) => {
+test("programme navigation works with browser history inside the district", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Find your margin" }).click();
-  await page.locator(".lab-sample").getByRole("slider").press("End");
-  await expect(page.getByText("0 sold · 0 revenue · -112 after stock cost")).toBeVisible();
-  await page.getByRole("button", { name: "Make your case" }).click();
-  await page.getByRole("button", { name: "Next beat" }).click();
-  await expect(page.locator(".lab-sample blockquote")).toHaveText("Audience");
-  await page.getByRole("link", { name: "Explore programmes" }).first().click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Programmes" }).click();
   await expect(page).toHaveURL(/programmes\/$/);
   await page.getByRole("link", { name: "Fluency & Weekend Sessions" }).click();
   await expect(page).toHaveURL(/fluency\/$/);
@@ -152,12 +146,13 @@ test("pitch saves edits, presents them and exports a summary", async ({ page }) 
 
 test("campaign canvas responds to design settings and exports PNG", async ({ page }) => {
   await page.goto("/experiences/admack/");
-  const first = await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const proof = page.getByLabel(/^Campaign poster:/);
+  const pixels = () => proof.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
+  const first = await pixels();
   await page.getByLabel("Poster headline").fill("The campus of the future");
   await page.getByLabel("Composition").selectOption("Signal");
-  await expect(page.locator("canvas")).toHaveAttribute("aria-label", /The campus of the future/);
-  await expect.poll(() => page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL() !== "empty")).toBe(true);
-  expect(await page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())).not.toBe(first);
+  await expect(proof).toHaveAttribute("aria-label", /The campus of the future/);
+  await expect.poll(pixels).not.toBe(first);
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download poster PNG" }).click();
   const download = await pending;
@@ -166,8 +161,8 @@ test("campaign canvas responds to design settings and exports PNG", async ({ pag
   await expect(page.getByLabel("Poster headline")).toHaveValue("The campus of the future");
 });
 
-test("cohort estimate is linked from the homepage and exports a PDF", async ({ page }) => {
-  await page.goto("/");
+test("cohort estimate is linked from Delhi Immersion and exports a PDF", async ({ page }) => {
+  await page.goto("/immersion/");
   await page.getByLabel("Students", { exact: true }).fill("40");
   await page.getByLabel("Days", { exact: true }).selectOption("3");
   await page.getByRole("link", { name: "Open Institution Studio" }).click();
@@ -226,20 +221,18 @@ test("chapter generates a reviewed draft and produces a downloadable proposal", 
   await pdf.saveAs("test-results/verified-chapter.pdf");
 });
 
-test("mobile navigation and reduced motion are functional", async ({ page }) => {
+test("the mobile district map supports keyboard navigation and reduced motion", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
-  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("button", { name: "District map" }).click();
+  await expect(page.getByRole("heading", { name: "Pick a stop." })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("link", { name: "Institution Studio", exact: true }).click();
+  await expect(page.getByRole("button", { name: "District map" })).toBeFocused();
+  await page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Immersion" }).click();
+  await page.getByRole("link", { name: "Build a cohort itinerary" }).click();
   await expect(page).toHaveURL(/institutions\/$/);
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
-  await page.goto("/");
-  expect(Number.parseFloat(await page.locator(".hero-title").evaluate((el) => getComputedStyle(el).animationDuration))).toBeLessThan(.01);
+  await expect(page.locator(".world-workspace")).toHaveCSS("animation-name", "none");
 });
 
 test("all requested widths preserve page width and hero text", async ({ page }) => {
@@ -248,7 +241,7 @@ test("all requested widths preserve page width and hero text", async ({ page }) 
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     const actual = await page.evaluate(() => {
-      const first = document.querySelector(".hero-title span")!;
+      const first = document.querySelector(".district-heading h1")!;
       const range = document.createRange(); range.selectNodeContents(first);
       return { page: document.documentElement.scrollWidth, title: range.getBoundingClientRect().right };
     });
