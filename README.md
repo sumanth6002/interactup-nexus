@@ -1,0 +1,40 @@
+# InteractUp — Experience Your Potential
+
+A competition concept for the InteractUp Nexus National Hackathon. The site introduces InteractUp’s published initiatives and lets visitors practise public speaking, make market decisions, rehearse a pitch or design a campaign. Faculty can generate a Delhi itinerary and budget draft. Students can prepare a chapter proposal or host a timed group discussion.
+
+![Desktop homepage and Cherry & Glacier artwork](docs/images/home-desktop.webp)
+
+[Mobile homepage](docs/images/home-mobile.webp) · [Experience Lab](docs/images/experience-lab.webp) · [Institution Studio](docs/images/institution-studio.webp)
+
+## Run locally
+
+Use Node.js 22 or later and npm. The site needs no API key or database.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open http://127.0.0.1:3000/. Use localhost or an HTTPS origin for microphone and service-worker access.
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run preview
+```
+
+The production command writes static files to `out/`, including the versioned offline shell. For browser tests, install Chromium using `npx playwright install chromium`, then run `npm run test:e2e` after building. To use an installed Chrome instead, set `PLAYWRIGHT_CHANNEL=chrome`. Browser tests start their own production server on port 4173. [Testing report](docs/testing-report.md)
+
+## Architecture
+
+Next.js App Router exports pre-rendered HTML for public routes and programme slugs. TypeScript, React, self-hosted fonts and CSS provide the design system. Client components implement local workspaces using Web Audio, Canvas, browser storage and dynamically imported jsPDF. Programme data, simulation rules and document generation sit outside route modules. [Architecture](docs/architecture.md) · [Features](docs/features.md) · [Design system](docs/design-system.md)
+
+## Deploy and submit
+
+The Vercel configuration builds and serves `out/`. Set `SITE_URL` to your verified HTTPS production origin to enable absolute preview image URLs, or use the Vercel-injected deployment URL. Production deployment, the walkthrough upload and the official entry require an entrant-owned destination. [Deployment](docs/deployment.md) · [Demo script](docs/demo-script.md) · [Submission checklist](docs/submission-checklist.md)
+
+## Privacy, sources and disclosure
+
+Drafts, practice summaries and saved programmes live in the current browser. Growth Passport exports and deletes them. The microphone meter uses local audio levels, and optional browser transcription may use an external service. Registration and enquiry links open InteractUp’s published channels. Original campaign imagery is illustrative. The official InteractUp logo belongs to InteractUp. [Source audit](docs/source-audit.md) · [Known limitations](docs/known-limitations.md) · [Tools and AI disclosure](docs/ai-disclosure.md)
