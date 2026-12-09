@@ -35,9 +35,11 @@ test("scroll moves the hero print and reveals the two Delhi landmarks separately
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const cover = page.locator("[data-artwork=cover]");
+  const introTop = await page.locator("#intro").evaluate((node) => scrollY + node.getBoundingClientRect().top);
+  await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), introTop);
   await expect(cover).toHaveAttribute("data-artwork-active");
   const initial = await cover.locator("img").evaluate((image) => getComputedStyle(image).transform);
-  await page.evaluate(() => window.scrollTo({ top: 270, behavior: "instant" }));
+  await page.evaluate((top) => window.scrollTo({ top: top + 270, behavior: "instant" }), introTop);
   await expect.poll(() => cover.locator("img").evaluate((image) => getComputedStyle(image).transform)).not.toBe(initial);
   const printShift = await cover.locator("img").evaluate((image) => getComputedStyle(image).translate);
   expect(printShift).not.toBe("none");

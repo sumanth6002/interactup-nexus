@@ -22,7 +22,10 @@ export function ArtworkMotion() {
         const bounds = scene.getBoundingClientRect();
         const height = Math.min(bounds.height, viewport);
         let amount = (viewport * .94 - bounds.top) / (viewport * .57 + height * .19);
-        if (scene.dataset.artwork === "cover") amount = scroll / Math.min(560, viewport * .72);
+        if (scene.dataset.artwork === "cover") {
+          const introTop = scene.closest(".hero")?.getBoundingClientRect().top;
+          amount = (introTop === undefined ? scroll : -introTop) / Math.min(560, viewport * .72);
+        }
         if (scene.dataset.artwork === "photo") amount = (viewport * .97 - bounds.top) / (viewport * .75 + height * .27);
         return { scene, progress: Math.round(Math.min(1, Math.max(0, amount)) * 1000) / 1000 };
       });

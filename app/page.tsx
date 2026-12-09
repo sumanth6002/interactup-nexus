@@ -5,6 +5,7 @@ import { HeroDepth } from "../components/hero-depth";
 import { ScrollJourney } from "../components/scroll-journey";
 import { DocumentaryPrint } from "../components/documentary-print";
 import { DelhiPhoto } from "../components/delhi-photo";
+import { MarketGateway } from "../components/market-gateway";
 import { ImpactGraphic, LabPreview, BudgetPreview, PathPreview } from "../components/previews";
 import { categories, labs, programmes } from "../data/programmes";
 import { official, projects } from "../data/official";
@@ -12,19 +13,19 @@ import { official, projects } from "../data/official";
 const featured = ["fluency", "live-projects", "startup-group", "connect-circle"].map((slug) => programmes.find((entry) => entry.slug === slug)!);
 
 export default function Home() {
-  return <div className="home-journey">
-    <section className="hero tone-glacier">
+  return <><MarketGateway /><div className="home-journey">
+    <section className="hero tone-glacier" id="intro">
       <div className="wrap hero-wrap">
         <div className="hero-copy">
           <SectionMark>THE INTERACTUP EXPERIENCE</SectionMark>
-          <h1><span>Potential</span><span className="second-line">in <em>motion.</em></span></h1>
+          <h2 className="hero-title"><span>Potential</span><span className="second-line">in <em>motion.</em></span></h2>
           <p>Find your voice. Put ideas to work. Grow with a community of students, professionals and founders across India.</p>
           <div className="actions"><Action href="/programmes/">Explore programmes</Action><Action href="/join/" kind="outline">Join InteractUp</Action></div>
         </div>
         <HeroDepth>
           <div className="poster"><picture className="cover-print">
             <source media="(max-width: 640px)" srcSet="/media/megaphone-small.webp 560w, /media/megaphone.webp 1080w" sizes="85vw" />
-            <Image loading="eager" fetchPriority="high" src="/media/megaphone.webp" width={1080} height={1080} alt="A hand raises a halftone cherry megaphone in front of a yellow sun." />
+            <Image src="/media/megaphone.webp" width={1080} height={1080} alt="A hand raises a halftone cherry megaphone in front of a yellow sun." />
           </picture></div>
           <Asterisk className="hero-spark" size={64} strokeWidth={1.4} aria-hidden />
         </HeroDepth>
@@ -96,5 +97,5 @@ export default function Home() {
       </div>
     </section>
     <ScrollJourney />
-  </div>;
+  </div></>;
 }

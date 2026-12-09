@@ -45,6 +45,7 @@ test("mobile line survives resize and redraws even with CSS animation disabled",
   const journey = page.locator(".scroll-journey");
   await expect(journey).toBeVisible();
   await page.addStyleTag({ content: ".home-journey * { animation: none !important; transition: none !important; }" });
+  await page.locator("#intro").evaluate(node => node.scrollIntoView({ block: "start", behavior: "instant" }));
   const before = await dashOffset(page);
   await page.mouse.wheel(0, 1100);
   await expect.poll(() => dashOffset(page)).toBeLessThan(before - 500);
@@ -93,6 +94,7 @@ test("touch swipes draw the ribbon and stage the Delhi reveal at phone widths", 
       }
       await page.goto("/");
       await expect(page.locator(".scroll-journey")).toBeVisible();
+      await page.locator("#intro").evaluate(node => node.scrollIntoView({ block: "start", behavior: "instant" }));
       const before = await dashOffset(page);
       await swipe(610);
       await expect.poll(() => dashOffset(page)).toBeLessThan(before - 240);

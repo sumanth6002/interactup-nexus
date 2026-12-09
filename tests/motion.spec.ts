@@ -5,6 +5,7 @@ test("hero reacts to the pointer and the documentary changes with native scroll"
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const hero = page.locator(".hero-wrap");
+  await hero.evaluate((node) => node.scrollIntoView({ block: "start", behavior: "instant" }));
   const bounds = await hero.boundingBox();
   expect(bounds).not.toBeNull();
   const { x, y, width } = bounds!;

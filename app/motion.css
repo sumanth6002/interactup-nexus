@@ -77,8 +77,8 @@
 .programme-detail h1 {view-transition-name:programme-title}
 
 @media (prefers-reduced-motion:no-preference) {
-  .hero h1 > span {animation:headline-pressure 620ms var(--motion-snap) both}
-  .hero h1 .second-line {animation-name:headline-echo;animation-delay:55ms}
+  .hero-title > span {animation:headline-pressure 620ms var(--motion-snap) both}
+  .hero-title .second-line {animation-name:headline-echo;animation-delay:55ms}
   .hero-depth {animation:poster-settle 920ms var(--motion-snap) both}
   .hero-visual .hero-spark {transform:translate(calc(var(--hero-x,0) * -17px),calc(var(--hero-y,0) * -11px));transition:transform var(--motion-fast) var(--motion-snap)}
   .hero-depth .poster {transform:rotateY(calc(var(--hero-x,0) * 5deg)) rotateX(calc(var(--hero-y,0) * -4deg));transition:transform var(--motion-fast) var(--motion-snap)}

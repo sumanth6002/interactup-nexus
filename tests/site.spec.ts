@@ -24,7 +24,7 @@ test("each entry point serves a pre-rendered page with unique metadata and one h
 test("homepage previews and native navigation work with browser history", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Find your margin" }).click();
-  await page.getByRole("slider").press("End");
+  await page.locator(".lab-sample").getByRole("slider").press("End");
   await expect(page.getByText("0 sold · 0 revenue · -112 after stock cost")).toBeVisible();
   await page.getByRole("button", { name: "Make your case" }).click();
   await page.getByRole("button", { name: "Next beat" }).click();
@@ -239,7 +239,7 @@ test("mobile navigation and reduced motion are functional", async ({ page }) => 
   await expect(page).toHaveURL(/institutions\/$/);
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
   await page.goto("/");
-  expect(Number.parseFloat(await page.locator(".hero h1").evaluate((el) => getComputedStyle(el).animationDuration))).toBeLessThan(.01);
+  expect(Number.parseFloat(await page.locator(".hero-title").evaluate((el) => getComputedStyle(el).animationDuration))).toBeLessThan(.01);
 });
 
 test("all requested widths preserve page width and hero text", async ({ page }) => {
@@ -248,7 +248,7 @@ test("all requested widths preserve page width and hero text", async ({ page }) 
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     const actual = await page.evaluate(() => {
-      const first = document.querySelector(".hero h1 span")!;
+      const first = document.querySelector(".hero-title span")!;
       const range = document.createRange(); range.selectNodeContents(first);
       return { page: document.documentElement.scrollWidth, title: range.getBoundingClientRect().right };
     });
