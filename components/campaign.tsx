@@ -5,6 +5,7 @@ import { Field, Note } from "./primitives";
 import { canvasImage, wrapText } from "../lib/exports";
 import { activity, stringsShape, useLocal } from "../lib/local";
 import { randomDifferent } from "../lib/prompts";
+import { useDistrictCue } from "./district-site";
 
 const briefs = ["Pocket-sized cloud for hot commutes", "A library that lends five minutes of quiet", "A tote that refuses to carry bad ideas", "A tea blend for unfinished conversations"];
 const palettes: Record<string, [string, string, string]> = {
@@ -56,6 +57,9 @@ function renderPoster(canvas: HTMLCanvasElement, draft: typeof initial) {
 
 export function Campaign() {
   const [draft, setDraft] = useLocal("campaign", initial, guard);
+  const setCue = useDistrictCue();
+  const composition = Math.max(0, layouts.indexOf(draft.layout));
+  useEffect(() => setCue(4, composition), [composition, setCue]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -79,6 +83,7 @@ export function Campaign() {
       <div className="two"><Field label="Palette"><select value={draft.palette} onChange={(e) => update("palette", e.target.value)}>{Object.keys(palettes).map((name) => <option key={name}>{name}</option>)}</select></Field>
       <Field label="Typography"><select value={draft.type} onChange={(e) => update("type", e.target.value)}>{Object.keys(fonts).map((name) => <option key={name}>{name}</option>)}</select></Field></div>
       <Field label="Composition"><select value={draft.layout} onChange={(e) => update("layout", e.target.value)}>{layouts.map((name) => <option key={name}>{name}</option>)}</select></Field>
+      <button className="action action--outline" type="button" data-world-control={4} onClick={() => update("layout", layouts[(composition + 1) % layouts.length])}>Try next composition</button>
       <Field label="Campaign rationale"><textarea maxLength={1000} value={draft.rationale} onChange={(e) => update("rationale", e.target.value)} /></Field>
       <div className="actions"><button className="action action--primary" onClick={() => { record(); setMessage("Campaign added to your Passport."); }}>Add to Passport</button><button className="action action--outline" onClick={() => { setDraft(initial); setMessage("Campaign reset to the starting brief."); }}>Reset draft</button></div>
       <p role="status">{message}</p>

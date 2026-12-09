@@ -4,7 +4,7 @@
 .district-scene canvas {display:block;opacity:0;transition:opacity 450ms ease;touch-action:pan-y pinch-zoom}
 .district-scene[data-world="ready"] canvas {opacity:1}
 .district-fallback {background:#28202a no-repeat 32% center / cover}
-[data-world="loading"] .district-fallback,[data-world="fallback"] .district-fallback {background-image:url("/media/district-market.webp")}
+[data-world="fallback"] .district-fallback {background-image:url("/media/district-market.webp")}
 [data-district-stop="1"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-arena.webp")}
 [data-district-stop="2"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-immersion.webp")}
 [data-district-stop="3"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-campus.webp")}

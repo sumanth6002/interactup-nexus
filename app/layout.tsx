@@ -5,6 +5,7 @@ import "./motion.css";
 import "./artwork.css";
 import "./market-gateway.css";
 import "./district-site.css";
+import "./district-finish.css";
 import { DistrictSite } from "../components/district-site";
 import { ArtworkMotion } from "../components/artwork-motion";
 

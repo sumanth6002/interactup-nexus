@@ -7,38 +7,39 @@ import { boothCost, marketDays, marketGoal, marketGoods, marketOpeningCash, mark
   settleBooth, type MarketChoice, type MarketReceipt } from "../lib/district-market";
 import { districtStops } from "../lib/district-stops";
 import { useDistrictDisplay } from "./district-site";
+import { roomInteractions } from "./district-interactions";
 
 const defaultChoice: MarketChoice = { good: 0, price: 22, pitch: 0 };
 const chapters = [
   {
     title: ["Take the", "mic."], summary: "Find your footing before you step on stage.",
-    feature: "Speaking Arena", copy: "Get a prompt, set a timer and practise an extempore answer. Keep notes on what you want to sharpen next time.",
+    feature: "Open mic",
     primary: ["/experiences/speak/", "Start a speaking round"], secondary: ["/programmes/fluency/", "Explore Fluency sessions"],
   },
   {
     title: ["Take it", "outside."], summary: "Start with New Delhi. Learn in the field.",
-    feature: "Delhi Immersion", copy: "Build a sample itinerary around your cohort, compare starting costs and take a plan back to your institution.",
+    feature: "Plan the route",
     primary: ["/institutions/", "Build a cohort itinerary"], secondary: ["/immersion/", "Explore Delhi Immersion"],
   },
   {
     title: ["Pull up", "a chair."], summary: "Make the next conversation happen on your campus.",
-    feature: "Campus Commons", copy: "Host a guided peer discussion or turn an idea for your campus into a chapter proposal.",
+    feature: "Take a seat",
     primary: ["/community/table/", "Host a discussion"], secondary: ["/community/chapter/", "Plan a campus chapter"],
     extra: ["/community/", "Explore the community"],
   },
   {
     title: ["Put ideas", "to work."], summary: "Try a brief, build a pitch or take on a live project.",
-    feature: "Project Workshop", copy: "Explore hands-on field projects, rehearse a business pitch, or design a campaign in AdMack.",
+    feature: "On the workbench",
     primary: ["/experiences/", "Open the Experience Lab"], secondary: ["/live-projects/", "Explore live projects"],
   },
   {
     title: ["Find your", "way in."], summary: "Find a programme that matches what you want to learn.",
-    feature: "Programme Library", copy: "Browse InteractUp’s programmes or use the Opportunity Explorer to compare paths and save the ones that fit.",
+    feature: "Browse the shelf",
     primary: ["/programmes/", "Browse programmes"], secondary: ["/pathways/", "Compare opportunities"],
   },
   {
     title: ["Make your", "move."], summary: "Meet InteractUp and choose how you want to get involved.",
-    feature: "Welcome Desk", copy: "Find the right place to start, learn about InteractUp, or revisit the work you’ve saved.",
+    feature: "Find your starting point",
     primary: ["/join/", "Join InteractUp"], secondary: ["/passport/", "Open Growth Passport"],
     extra: ["/about/", "About InteractUp"],
   },
@@ -138,7 +139,8 @@ export function MarketGateway() {
               <div className="market-price"><label htmlFor={priceId}>Price per item</label><output htmlFor={priceId}>{choice.price} cr</output>
                 <input id={priceId} type="range" min={12} max={65} value={choice.price}
                   onChange={(event) => setChoice({ ...choice, price: Number(event.target.value) })} /></div>
-              <button ref={action} type="button" className="district-action" disabled={cost > cash} onClick={(event) => sell(event.detail === 0)}>Open stall <span>{cost} cr setup <ArrowRight size={18} aria-hidden /></span></button>
+              <button ref={action} type="button" className="district-action" data-world-control={0} data-world-label="Open stall"
+                disabled={cost > cash} onClick={(event) => sell(event.detail === 0)}>Open stall <span>{cost} cr setup <ArrowRight size={18} aria-hidden /></span></button>
               {cost > cash && <p className="market-round-detail">Choose cheaper stock or promotion to fit your balance.</p>}
             </>}
             <a className="district-secondary" href="/experiences/market/">Open the full simulator <ArrowUpRight size={15} aria-hidden /></a>
@@ -147,6 +149,7 @@ export function MarketGateway() {
       </section>
       {chapters.map((chapter, index) => {
         const target = districtStops[index + 1];
+        const Interaction = roomInteractions[index];
         return <section key={target.id} className="district-chapter" id={target.id} aria-labelledby={target.id + "-title"}>
           <div className="wrap district-chapter-grid">
             <div className="district-heading">
@@ -155,8 +158,9 @@ export function MarketGateway() {
               <p className="district-lead">{chapter.summary}</p>
             </div>
             <div className="district-panel district-feature">
-              <h3>{chapter.feature}</h3><p>{chapter.copy}</p>
-              <a className="district-action" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={19} aria-hidden /></a>
+              <h3>{chapter.feature}</h3>
+              <Interaction />
+              <a className="district-secondary" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={16} aria-hidden /></a>
               <a className="district-secondary" href={chapter.secondary[0]}>{chapter.secondary[1]} <ArrowUpRight size={15} aria-hidden /></a>
               {"extra" in chapter && <a className="district-secondary" href={chapter.extra[0]}>{chapter.extra[1]} <ArrowUpRight size={15} aria-hidden /></a>}
             </div>

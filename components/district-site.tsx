@@ -3,16 +3,21 @@
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Map, X } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { official } from "../data/official";
 import type { DistrictDisplay } from "../lib/district-renderer";
 import { districtRoom, districtStops } from "../lib/district-stops";
 import { DistrictCanvas } from "./district-canvas";
 
 const marketDisplay = createContext<(display: DistrictDisplay) => void>(() => {});
+const roomDisplay = createContext<(room: number, cue: number) => void>(() => {});
 
 export function useDistrictDisplay() {
   return useContext(marketDisplay);
+}
+
+export function useDistrictCue() {
+  return useContext(roomDisplay);
 }
 
 const guides = [
@@ -37,6 +42,10 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const [mapPage, setMapPage] = useState<string | null>(null);
   const [homeStop, setHomeStop] = useState(0);
   const [display, setDisplay] = useState<DistrictDisplay>({ good: 0, round: 0, sold: null });
+  const [cues, setCues] = useState<Readonly<Record<number, number>>>({});
+  const showCue = useCallback((room: number, cue: number) => {
+    setCues((prior) => prior[room] === cue ? prior : { ...prior, [room]: cue });
+  }, []);
   const home = pathname === "/";
   const room = home ? null : districtRoom(pathname);
   const stop = room ?? homeStop;
@@ -109,12 +118,12 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     router.push(target.pathname + target.search + target.hash, { scroll: false });
   }
 
-  return <marketDisplay.Provider value={setDisplay}>
+  return <marketDisplay.Provider value={setDisplay}><roomDisplay.Provider value={showCue}>
     <div className="district-site" data-district-stop={stop} data-overview={overview || undefined}
       data-interior={!home || undefined} data-room={locationName} onClick={followLink}>
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="district-viewport">
-        <DistrictCanvas district={main} display={display} route={pathname} room={room}
+        <DistrictCanvas district={main} display={display} cues={cues} route={pathname} room={room}
           overview={overview} onStopChange={setHomeStop} onSelect={selectStop} />
         {overview && <div className="district-overview wrap">
           <div className="district-overview-heading"><p className="district-kicker">InteractUp District</p><h2>Pick a <em>stop.</em></h2>
@@ -173,5 +182,5 @@ export function DistrictSite({ children }: { children: ReactNode }) {
         </nav>
       </div>
     </div>
-  </marketDisplay.Provider>;
+  </roomDisplay.Provider></marketDisplay.Provider>;
 }

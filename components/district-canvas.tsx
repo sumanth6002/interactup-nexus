@@ -1,11 +1,13 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { createDistrictRenderer, DistrictDisplay } from "../lib/district-renderer";
 
 type Props = {
   district: RefObject<HTMLElement | null>;
   display: DistrictDisplay;
+  cues: Readonly<Record<number, number>>;
   route: string;
   room: number | null;
   overview: boolean;
@@ -13,18 +15,23 @@ type Props = {
   onSelect: (stop: number) => void;
 };
 
-export function DistrictCanvas({ district, display, route, room, overview, onStopChange, onSelect }: Props) {
+function findAction(root: HTMLElement | null, stop: number) {
+  return root?.querySelector<HTMLButtonElement>("button[data-world-control='" + stop + "']");
+}
+
+export function DistrictCanvas({ district, display, cues, route, room, overview, onStopChange, onSelect }: Props) {
   const [world, setWorld] = useState<"loading" | "ready" | "fallback">("loading");
+  const [marker, setMarker] = useState<{ stop: number; label: string } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const redraw = useRef<() => void>(undefined);
-  const read = useEffectEvent(() => ({ ...display, overview, route, room }));
+  const read = useEffectEvent(() => ({ ...display, cues, overview, route, room }));
   const reportStop = useEffectEvent((stop: number) => onStopChange(stop));
   const selectStop = useEffectEvent((stop: number) => onSelect(stop));
 
   useEffect(() => {
     redraw.current?.();
-  }, [display.good, display.round, display.sold, overview, route]);
+  }, [display.good, display.round, display.sold, display.stock, cues, overview, route]);
 
   useEffect(() => {
     const root = district.current;
@@ -41,6 +48,8 @@ export function DistrictCanvas({ district, display, route, room, overview, onSto
     let last = 0, saleAt = -6, x = 0, y = 0, targetX = 0, targetY = 0;
     let walk = 0, targetWalk = 0, interior = 0;
     let width = 1, height = 1, top = 0;
+    let lastMarker = "";
+    const viewport = view.parentElement!;
 
     function render(time: number) {
       frame = 0;
@@ -65,6 +74,21 @@ export function DistrictCanvas({ district, display, route, room, overview, onSto
       y += (targetY - y) * speed;
       const age = seconds - saleAt;
       renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, walk, interior, reduced: motion.matches });
+      const anchor = !state.overview && overviewBlend < .06 && Math.abs(stop - current) < .34
+        ? renderer.projectAnchor(current) : null;
+      const button = anchor ? findAction(root, current) : null;
+      const label = button && !button.disabled ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
+      const markerKey = label ? current + ":" + label : "";
+      if (markerKey !== lastMarker) {
+        lastMarker = markerKey;
+        setMarker(label ? { stop: current, label } : null);
+      }
+      if (anchor) {
+        viewport.style.setProperty("--anchor-x", (anchor.x * width).toFixed(1) + "px");
+        viewport.style.setProperty("--anchor-y", (anchor.y * height).toFixed(1) + "px");
+      }
+      root!.parentElement!.style.setProperty("--camera-x", motion.matches ? "0" : x.toFixed(3));
+      root!.parentElement!.style.setProperty("--camera-y", motion.matches ? "0" : y.toFixed(3));
       if (!motion.matches && (Math.abs(target - stop) + Math.abs(nextOverview - overviewBlend) +
         Math.abs(nextInterior - interior) + Math.abs(targetWalk - walk) +
         Math.abs(targetX - x) + Math.abs(targetY - y) > .004 || (sale > 0 && age < 2.75))) enqueue();
@@ -159,9 +183,16 @@ export function DistrictCanvas({ district, display, route, room, overview, onSto
       enqueue();
     });
     const observer = new ResizeObserver(resize);
+    const actions = new MutationObserver((entries) => {
+      if (entries.some(({ target }) => {
+        const element = target instanceof HTMLElement ? target : target.parentElement;
+        return !!element?.closest(".district-panel, .world-workspace");
+      })) enqueue();
+    });
     intersection.observe(view);
     observer.observe(view);
     observer.observe(root);
+    actions.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "data-world-control"] });
     window.addEventListener("scroll", scroll, { passive: true });
     root.addEventListener("scroll", scroll, { passive: true });
     document.addEventListener("visibilitychange", enqueue);
@@ -188,6 +219,7 @@ export function DistrictCanvas({ district, display, route, room, overview, onSto
       stopped = true;
       intersection.disconnect();
       observer.disconnect();
+      actions.disconnect();
       cancelAnimationFrame(frame);
       renderer?.dispose();
       window.removeEventListener("scroll", scroll);
@@ -202,9 +234,13 @@ export function DistrictCanvas({ district, display, route, room, overview, onSto
     };
   }, [district]);
 
-  return <div ref={surface} className="district-scene" data-world={world} aria-hidden="true">
-    <div className="district-fallback" />
-    <canvas ref={canvasRef} />
-    <div className="district-vignette" />
+  return <div ref={surface} className="district-scene" data-world={world}>
+    <div className="district-standby" aria-hidden="true"><span /></div>
+    <div className="district-fallback" aria-hidden="true" />
+    <canvas ref={canvasRef} aria-hidden="true" />
+    <div className="district-vignette" aria-hidden="true" />
+    {world === "ready" && marker && !overview && (room === null || marker.stop === room) && <button type="button"
+      className="scene-control" data-scene-stop={marker.stop} aria-label={"On model: " + marker.label}
+      onClick={() => findAction(district.current, marker.stop)?.click()}><Plus size={13} aria-hidden /><span>{marker.label}</span></button>}
   </div>;
 }

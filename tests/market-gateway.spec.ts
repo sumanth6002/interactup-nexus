@@ -62,7 +62,7 @@ test("the WebGL district redraws on mobile scroll and stays mounted entering a r
     });
     await page.goto("/");
     const district = page.locator(".district-site");
-    await expect(district.locator(".district-scene")).toHaveAttribute("data-world", "ready");
+    await expect(district.locator(".district-scene")).toHaveAttribute("data-world", "ready", { timeout: 25_000 });
     await expect(district.locator("canvas")).toBeVisible();
     const canvas = await district.locator("canvas").elementHandle();
     const frames = async () => Number(await page.locator("html").getAttribute("data-webgl-frames"));

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { destinations } from "../data/official";
+import { useDistrictCue } from "./district-site";
 
 const stops = [
   { index: 0, x: 82, y: 133 },
@@ -20,6 +21,9 @@ const links = [
 
 export function DelhiRoute() {
   const [active, setActive] = useState(0);
+  const setCue = useDistrictCue();
+  useEffect(() => setCue(2, [0, 2, 1, -1, -1][active]), [active, setCue]);
+  const next = (active + 1) % stops.length;
   const stop = stops[active];
   return <section className="delhi-route tone-glacier" aria-labelledby="delhi-circuit">
     <div className="wrap content">
@@ -46,7 +50,8 @@ export function DelhiRoute() {
         </div>
       </div>
       <ol className="delhi-route-stops" aria-label="Illustrative Delhi circuit stops">
-        {stops.map(({ name }, i) => <li key={name}><button className="chip" aria-pressed={i === active} onClick={() => setActive(i)}>{name}</button></li>)}
+        {stops.map(({ name }, i) => <li key={name}><button className="chip" data-world-control={i === next ? 2 : undefined}
+          aria-pressed={i === active} onClick={() => setActive(i)}>{name}</button></li>)}
       </ol>
     </div>
   </section>;

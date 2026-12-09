@@ -6,6 +6,7 @@ import { saveAs } from "../lib/exports";
 import { activity, stringsShape, useLocal } from "../lib/local";
 import { randomDifferent } from "../lib/prompts";
 import { clockText, useTimer } from "../lib/timer";
+import { useDistrictCue } from "./district-site";
 
 const briefs = ["Make it easier for students to borrow infrequently used equipment.", "Create a first paid opportunity for independent campus artists.", "Help commuters make better use of the 15 minutes before their train."];
 const initial = { brief: "", problem: "", audience: "", solution: "", value: "", model: "", difference: "", ask: "" };
@@ -23,6 +24,8 @@ const fields = [
 export function Pitch() {
   const [draft, setDraft] = useLocal("pitch", initial, validPitch);
   const [slide, setSlide] = useState(0);
+  const setCue = useDistrictCue();
+  useEffect(() => setCue(4, slide % 3), [slide, setCue]);
   const [duration, setDuration] = useState(120);
   const [fullscreen, setFullscreen] = useState(false);
   const [message, setMessage] = useState("");
@@ -78,7 +81,7 @@ export function Pitch() {
     <div className="stack">
       <section ref={stage} tabIndex={-1} className={fullscreen ? "teleprompter is-presenting" : "teleprompter"} aria-label="Presentation preview">
         <div className="mono">PITCH BEAT {slide + 1} / {fields.length}</div><h2>{label}</h2><blockquote>{draft[key] || prompt}</blockquote><Ribbon fine />
-        <div className="actions"><button className="action action--outline" onClick={() => setSlide((slide + fields.length - 1) % fields.length)}>Previous beat</button><button className="action action--butter" onClick={() => setSlide((slide + 1) % fields.length)}>Next beat</button>
+        <div className="actions"><button className="action action--outline" onClick={() => setSlide((slide + fields.length - 1) % fields.length)}>Previous beat</button><button className="action action--butter" data-world-control={fullscreen ? undefined : 4} onClick={() => setSlide((slide + 1) % fields.length)}>Next beat</button>
           {fullscreen ? <button className="action action--outline" onClick={exit}>Exit presentation</button> : <button className="action action--outline" ref={trigger} onClick={open}>Full-screen presentation</button>}</div>
       </section>
       <section className="panel stack"><h3>Rehearse against the clock</h3><div className="timelabel">{clockText(timer.left)}</div><p role="status">{timer.ended ? "Rehearsal time complete." : timer.running ? "Rehearsal running." : "Ready when you are."}</p>

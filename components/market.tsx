@@ -1,23 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CashChart } from "./cash-chart";
 import { Action, Field, Note, Stat } from "./primitives";
 import { activity } from "../lib/local";
 import { discover, negotiate, newMarket, products, purchase, segments, selectProduct, startCredits, trade, unitCost } from "../lib/market";
+import { useDistrictDisplay } from "./district-site";
 
 export function Market() {
   const [game, setGame] = useState(newMarket);
   const [quantity, setQuantity] = useState("8");
   const [price, setPrice] = useState("28");
   const [status, setStatus] = useState("");
+  const [sold, setSold] = useState<number | null>(null);
+  const setDisplay = useDistrictDisplay();
   const done = game.round === segments.length;
   const product = products[game.product];
   const validPrice = Number.isInteger(+price) && +price >= 1 && +price <= 100;
   const validQuantity = Number.isInteger(+quantity) && +quantity >= 1 && +quantity <= 30 && +quantity * unitCost(game) <= game.cash;
+  useEffect(() => {
+    setDisplay({ good: game.product, round: game.round, sold, stock: game.stock[game.product] + (sold ?? 0) });
+  }, [game.product, game.round, game.stock, sold, setDisplay]);
   function sell() {
     const next = trade(game, +price);
     if (next === game) return;
+    setSold(game.stock[game.product] - next.stock[game.product]);
     setGame(next);
     const last = next.history.at(-1) ?? "";
     setStatus(last);
@@ -29,7 +36,7 @@ export function Market() {
       <div className="mono">{done ? "TRADING CLOSED" : `ROUND ${game.round + 1} OF ${segments.length}`}</div>
       <h2>{done ? "Market results" : segments[game.round]}</h2>
       {!done && <>
-        <Field label="Product"><select value={game.product} onChange={(e) => { setGame(selectProduct(game, +e.target.value)); setStatus(""); }}>{products.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}</select></Field>
+        <Field label="Product"><select value={game.product} onChange={(e) => { setGame(selectProduct(game, +e.target.value)); setStatus(""); setSold(null); }}>{products.map((p, i) => <option key={p.name} value={i}>{p.name}</option>)}</select></Field>
         <svg className="trade-svg" key={product.name} viewBox="0 0 220 130" role="img" aria-label={"Editorial illustration of " + product.name}>
           <circle cx="115" cy="65" r="59" fill="#ffdd85" />
           {game.product === 0 && <g fill="currentColor" transform="rotate(-12 110 65)"><rect x="62" y="10" width="92" height="109" rx="5" /><path d="M77 26v77m13-62h49m-49 13h44m-44 13h21" stroke="#c6e8fa" strokeWidth="3"/></g>}
@@ -39,16 +46,16 @@ export function Market() {
         <Note>Supplier price: {unitCost(game)} credits each. You can buy several products, then offer one per round.</Note>
         <div className="actions"><button className="action action--outline" onClick={() => setGame(discover(game))} disabled={game.researched || game.cash < 8}>Interview customers (8 credits)</button><button className="action action--outline" onClick={() => setGame(negotiate(game))} disabled={game.negotiated || game.cash < 4}>Negotiate (4 credits)</button></div>
         {game.researched && <p className="result-message">Interviews suggest about {product.appeal[game.round]} credits is near the upper edge of the segment’s usual price range. Lower prices draw more buyers.</p>}
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (validQuantity) { setGame(purchase(game, +quantity)); setStatus(`Bought ${quantity} units of ${product.name}.`); } }}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); if (validQuantity) { setGame(purchase(game, +quantity)); setSold(null); setStatus(`Bought ${quantity} units of ${product.name}.`); } }}>
           <Field label="Quantity to buy"><input type="number" min={1} max={30} step={1} value={quantity} onChange={(e) => setQuantity(e.target.value)} required /></Field>
           <button className="action action--outline" disabled={!validQuantity}>Buy stock{validQuantity ? ` · ${+quantity * unitCost(game)} credits` : ""}</button>
         </form>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (validPrice) sell(); }}>
           <Field label="Selling price (credits)"><input type="number" min={1} max={100} step={1} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
-          <button className="action action--primary" disabled={!validPrice}>Run trading round</button>
+          <button className="action action--primary" data-world-control={0} disabled={!validPrice}>Run trading round</button>
         </form>
       </>}
-      {done && <><p>Cash result is revenue less all spending, including unsold inventory. Your leftover stock had a purchase cost of {Math.round(game.basis.reduce((sum, n) => sum + n, 0))} credits. High margins help only when enough customers buy.</p><p>Your results are saved in Growth Passport.</p><button className="action action--primary" onClick={() => { setGame(newMarket()); setStatus(""); }}>Replay market</button><Action href="/immersion/" kind="outline">Explore the real immersion</Action></>}
+      {done && <><p>Cash result is revenue less all spending, including unsold inventory. Your leftover stock had a purchase cost of {Math.round(game.basis.reduce((sum, n) => sum + n, 0))} credits. High margins help only when enough customers buy.</p><p>Your results are saved in Growth Passport.</p><button className="action action--primary" onClick={() => { setGame(newMarket()); setSold(null); setStatus(""); }}>Replay market</button><Action href="/immersion/" kind="outline">Explore the real immersion</Action></>}
       <p role="status">{status}</p>
     </section>
     <section className="panel stack credits-board">

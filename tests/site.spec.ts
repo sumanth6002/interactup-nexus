@@ -58,11 +58,11 @@ test("search, filters, comparison, saves, export and deletion", async ({ page })
 test("speaking timer can pause and resume, then export an actual receipt", async ({ page }) => {
   await page.goto("/experiences/speak/");
   await page.getByLabel("Custom topic (optional)").fill("A deliberate practice example");
-  await page.getByRole("button", { name: "Use timer only" }).click();
+  await page.getByRole("button", { name: "Use timer only", exact: true }).click();
   await page.getByRole("button", { name: "Pause", exact: true }).click();
   await expect(page.getByText("Paused", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Resume" }).click();
-  await page.getByRole("button", { name: "Finish session" }).click();
+  await page.getByRole("button", { name: "Finish session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Voice Receipt" })).toBeVisible();
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download Voice Receipt" }).click();
@@ -77,7 +77,7 @@ test("speaking continues after microphone permission is denied", async ({ page }
   await page.goto("/experiences/speak/");
   await page.getByRole("button", { name: "Enable mic & start" }).click();
   await expect(page.getByText(/Microphone permission denied/)).toBeVisible();
-  await page.getByRole("button", { name: "Finish session" }).click();
+  await page.getByRole("button", { name: "Finish session", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Voice Receipt" })).toBeVisible();
 });
 
@@ -101,7 +101,7 @@ test("real Web Audio shows activity with a fake input when recognition is unavai
     await expect(page.getByText(/Speech recognition is unavailable/)).toBeVisible();
     await expect(page.locator(".meter i")).toHaveCount(56);
     await expect.poll(() => page.locator(".meter i").evaluateAll((bars) => Math.max(...bars.map((bar) => parseFloat((bar as HTMLElement).style.height))))).toBeGreaterThan(3);
-    await page.getByRole("button", { name: "Finish session" }).click();
+    await page.getByRole("button", { name: "Finish session", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Voice Receipt" })).toBeVisible();
   } finally { await browser.close(); }
 });
@@ -112,10 +112,10 @@ test("market completes three rounds with ledger and replay", async ({ page }) =>
   await page.getByRole("button", { name: /Buy stock/ }).click();
   await expect(page.getByText("Grid notebooks · 8", { exact: true })).toBeVisible();
   await page.getByLabel("Selling price (credits)").fill("17");
-  await page.getByRole("button", { name: "Run trading round" }).click();
+  await page.getByRole("button", { name: "Run trading round", exact: true }).click();
   await expect(page.getByText("Grid notebooks · 3", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Run trading round" }).click();
-  await page.getByRole("button", { name: "Run trading round" }).click();
+  await page.getByRole("button", { name: "Run trading round", exact: true }).click();
+  await page.getByRole("button", { name: "Run trading round", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Market results" })).toBeVisible();
   await expect(page.getByRole("table")).toContainText("Supplier tasting/sample");
   await page.getByRole("button", { name: "Replay market" }).click();
@@ -150,7 +150,7 @@ test("campaign canvas responds to design settings and exports PNG", async ({ pag
   const pixels = () => proof.evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL());
   const first = await pixels();
   await page.getByLabel("Poster headline").fill("The campus of the future");
-  await page.getByLabel("Composition").selectOption("Signal");
+  await page.getByLabel("Composition", { exact: true }).selectOption("Signal");
   await expect(proof).toHaveAttribute("aria-label", /The campus of the future/);
   await expect.poll(pixels).not.toBe(first);
   const pending = page.waitForEvent("download");
@@ -188,12 +188,12 @@ test("Table Mode rotates participants, captures feedback and survives in Passpor
   await page.getByRole("button", { name: "Start / resume turn" }).click();
   await page.getByRole("button", { name: "Pause turn" }).click();
   await page.getByLabel("Peer feedback for this turn (optional)").fill("Clear opening.");
-  await page.getByRole("button", { name: "Next participant" }).click();
+  await page.getByRole("button", { name: "Next participant", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Noor" })).toBeVisible();
   await page.getByRole("button", { name: "Skip turn" }).click();
   await expect(page.getByRole("heading", { name: "Samir" })).toBeVisible();
   await page.getByLabel("Peer feedback for this turn (optional)").fill("Close with an example.");
-  await page.getByRole("button", { name: "Finish session" }).click();
+  await page.getByRole("button", { name: "Finish session", exact: true }).click();
   await expect(page.getByText("Clear opening.")).toBeVisible();
   const notesEvent = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download session notes" }).click();
@@ -274,7 +274,7 @@ test("production offline shell runs Table Mode and serves offline fallback", asy
   await page.getByLabel("Participant names or aliases").fill("Offline Asha, Offline Noor");
   await page.getByRole("button", { name: "Create session" }).click();
   await expect(page.getByRole("heading", { name: "Offline Asha" })).toBeVisible();
-  await page.getByRole("button", { name: "Finish session" }).click();
+  await page.getByRole("button", { name: "Finish session", exact: true }).click();
   await page.getByRole("link", { name: "Growth Passport" }).first().click();
   await expect(page.getByText("Table discussion")).toBeVisible();
   await page.goto("/not-in-cache/");

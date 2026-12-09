@@ -1,9 +1,10 @@
 import * as THREE from "three";
 import { createDistrictModels, locations } from "./district-models";
 
-export type DistrictDisplay = { round: number; good: number; sold: number | null };
+export type DistrictDisplay = { round: number; good: number; sold: number | null; stock?: number };
 type Frame = DistrictDisplay & {
   stop: number; x: number; y: number; age: number; overview: number; reduced: boolean; interior: number; walk: number;
+  cues: Readonly<Record<number, number>>;
 };
 
 export function createDistrictRenderer(canvas: HTMLCanvasElement) {
@@ -61,13 +62,17 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     scene.add(shadow);
   }
 
-  const { goods, visitors, pickTargets, light, route, beacon } = createDistrictModels(scene);
+  const { goods, visitors, pickTargets, light, route, beacon, accents } = createDistrictModels(scene);
   const look = new THREE.Vector3();
   const aim = new THREE.Vector3();
   const position = new THREE.Vector3();
   const desired = new THREE.Vector3();
+  const projected = new THREE.Vector3();
+  const anchors = [[.8, 1.48, 1.44], [.12, 1.91, -.05], [.45, .55, 1.76], [.12, 1.12, .28],
+    [.62, 1.30, .60], [-.12, 1.03, 1.21], [.30, 1.24, .64]];
   let narrow = false, width = 1, height = 1;
   let shadowGood = -1, shadowSold: number | null = null;
+  let shadowStock: number | undefined, shadowCues: Frame["cues"] | undefined;
   const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
 
   function resize(w: number, h: number) {
@@ -105,9 +110,10 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     const age = frame.reduced ? 4 : frame.age;
     for (let product = 0; product < goods.length; product++) {
       goods[product].forEach((item, i) => {
-        const bought = frame.sold !== null && i >= goods[product].length - frame.sold;
+        const stock = frame.stock ?? goods[product].length;
+        const bought = frame.sold !== null && i >= stock - frame.sold;
         const exit = bought ? THREE.MathUtils.smoothstep(age - .31 - i * .055, 0, .54) : 0;
-        item.visible = product === frame.good && exit < 1;
+        item.visible = product === frame.good && i < stock && exit < 1;
         if (!item.visible) return;
         item.position.y = 1.28 + exit * .62;
         item.scale.setScalar(1 - exit * .92);
@@ -124,9 +130,15 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     });
     light.color.copy(daylight[Math.min(frame.round, daylight.length - 1)]);
     light.intensity = 22 + (frame.sold ? Math.sin(Math.PI * Math.min(1, age / 1.5)) * 15 : 0);
-    if (frame.good !== shadowGood || frame.sold !== shadowSold || (frame.sold !== null && age < 2.75)) {
+    for (const [room, variations] of Object.entries(accents)) {
+      variations.forEach((variant, index) => { variant.visible = index === (frame.cues[Number(room)] ?? 0); });
+    }
+    if (frame.good !== shadowGood || frame.sold !== shadowSold || frame.stock !== shadowStock ||
+      frame.cues !== shadowCues || (frame.sold !== null && age < 2.75)) {
       shadowGood = frame.good;
       shadowSold = frame.sold;
+      shadowStock = frame.stock;
+      shadowCues = frame.cues;
       renderer.shadowMap.needsUpdate = true;
     }
     renderer.render(scene, camera);
@@ -135,6 +147,15 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
   return {
     resize,
     draw,
+    projectAnchor(index: number) {
+      const anchor = anchors[index];
+      const location = locations[index];
+      if (!anchor || !location) return null;
+      projected.set(location[0] + anchor[0], location[1] + anchor[1], location[2] + anchor[2]).project(camera);
+      const x = (projected.x + 1) * .5;
+      const y = (1 - projected.y) * .5;
+      return projected.z < 1 && x > .08 && x < .88 && y > .14 && y < .85 ? { x, y } : null;
+    },
     pick(x: number, y: number) {
       ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
       const target = ray.intersectObjects(pickTargets, false)[0]?.object;
@@ -146,6 +167,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
       const maps = new Set<THREE.Texture>();
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Points)) return;
+        if (object instanceof THREE.InstancedMesh) object.dispose();
         geometries.add(object.geometry);
         for (const material of [object.material].flat()) {
           materials.add(material);
