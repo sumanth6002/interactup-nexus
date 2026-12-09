@@ -1,126 +1,182 @@
 "use client";
 
-import Image from "next/image";
-import { ArrowDown, ArrowRight, ArrowUpRight } from "lucide-react";
-import { useId, useState, type PointerEvent } from "react";
+import { ArrowDown, ArrowRight, ArrowUpRight, Map, X } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { activity } from "../lib/local";
-import { demand, newMarket, products, purchase, segments, startCredits, trade, type Market } from "../lib/market";
+import { boothCost, marketDays, marketGoal, marketGoods, marketOpeningCash, marketPitches, marketStock,
+  settleBooth, type MarketChoice, type MarketReceipt } from "../lib/district-market";
+import { districtStops } from "../lib/district-stops";
+import { DistrictCanvas } from "./district-canvas";
 
-const counterSize = 8;
-const notebook = products[0];
-const openingPrice = 22;
-
-function stockCounter(game: Market) {
-  const quantity = Math.min(counterSize - game.stock[0], Math.floor(game.cash / notebook.cost));
-  return purchase(game, quantity);
-}
-
-function moveCamera(event: PointerEvent<HTMLDivElement>) {
-  if (event.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const stage = event.currentTarget;
-  const bounds = stage.getBoundingClientRect();
-  stage.style.setProperty("--market-x", ((event.clientX - bounds.left) / bounds.width * 2 - 1).toFixed(2));
-  stage.style.setProperty("--market-y", ((event.clientY - bounds.top) / bounds.height * 2 - 1).toFixed(2));
-}
-
-function MarketStage({ stock, round }: { stock: number; round: number }) {
-  return <div className="market-stage" data-artwork="market" data-round={round} aria-hidden="true"
-    onPointerMove={moveCamera} onPointerLeave={(event) => {
-      event.currentTarget.style.removeProperty("--market-x");
-      event.currentTarget.style.removeProperty("--market-y");
-    }}>
-    <div className="market-backdrop">
-      <Image src="/media/janpath-diorama.webp" alt="" fill sizes="(max-width: 720px) 94vw, 52vw" loading="eager" fetchPriority="high" />
-    </div>
-    <div className="market-stage-shade" />
-    <div className="market-stage-world">
-      <div className="market-stall">
-        <div className="stall-shadow" />
-        <div className="stall-post stall-post--left" /><div className="stall-post stall-post--right" />
-        <div className="stall-awning" /><div className="stall-valance" />
-        <div className="stall-lamps"><span /><span /><span /></div>
-        <div className="stall-counter" /><div className="stall-front" />
-        <div className="stall-inventory">
-          {Array.from({ length: counterSize }, (_, index) => <span key={index} data-stocked={index < stock ? "" : undefined} />)}
-        </div>
-      </div>
-    </div>
-    <div className="market-stage-label"><span className="market-light" /> Janpath Market <span>New Delhi</span></div>
-  </div>;
-}
+const defaultChoice: MarketChoice = { good: 0, price: 22, pitch: 0 };
+const chapters = [
+  {
+    title: ["Take the", "mic."], summary: "Find your footing before you step on stage.",
+    feature: "Speaking Arena", copy: "Get a prompt, set a timer and practise an extempore answer. Keep notes on what you want to sharpen next time.",
+    primary: ["/experiences/speak/", "Start a speaking round"], secondary: ["/programmes/fluency/", "Explore Fluency sessions"],
+  },
+  {
+    title: ["Take it", "outside."], summary: "Start with New Delhi. Learn in the field.",
+    feature: "Delhi Immersion", copy: "Build a sample itinerary around your cohort, compare starting costs and take a plan back to your institution.",
+    primary: ["/institutions/", "Build a cohort itinerary"], secondary: ["/immersion/", "Explore Delhi Immersion"],
+  },
+  {
+    title: ["Pull up", "a chair."], summary: "Make the next conversation happen on your campus.",
+    feature: "Campus Commons", copy: "Host a guided peer discussion or turn an idea for your campus into a chapter proposal.",
+    primary: ["/community/table/", "Host a discussion"], secondary: ["/community/chapter/", "Plan a campus chapter"],
+  },
+] as const;
 
 export function MarketGateway() {
-  const [game, setGame] = useState(() => stockCounter(newMarket()));
-  const [price, setPrice] = useState(openingPrice);
-  const [lastSale, setLastSale] = useState<{ sold: number; revenue: number } | null>(null);
+  const district = useRef<HTMLElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const restoreActionFocus = useRef(false);
+  const [stop, setStop] = useState(0);
+  const [overview, setOverview] = useState(false);
+  const [choice, setChoice] = useState(defaultChoice);
+  const [receipts, setReceipts] = useState<MarketReceipt[]>([]);
+  const [round, setRound] = useState(0);
   const priceId = useId();
-  const done = game.round === segments.length;
-  const round = lastSale ? game.round - 1 : game.round;
-  const soldEstimate = done ? 0 : Math.min(game.stock[0], demand(game, price));
-  const net = game.cash - startCredits;
-  const offers = soldEstimate === 1 ? "notebook" : "notebooks";
+  const last = receipts.at(-1);
+  const cash = last?.cash ?? marketOpeningCash;
+  const settled = last?.day === round ? last : undefined;
+  const finished = round === marketDays.length;
+  const crowd = marketDays[round];
+  const cost = boothCost(choice.good, choice.pitch);
 
-  function sell() {
-    const next = trade(game, price);
-    if (next === game) return;
-    const sold = game.stock[0] - next.stock[0];
-    setGame(next);
-    setLastSale({ sold, revenue: sold * price });
-    if (next.round === segments.length) {
-      activity("Market", "Janpath Market Challenge", `Ending cash ${next.cash} credits. Net cash result ${next.cash - startCredits}.`,
-        [`Starting credits: ${startCredits}`, `Ending credits: ${next.cash}`, ...next.history].join("\n"));
+  useEffect(() => {
+    if (!restoreActionFocus.current) return;
+    restoreActionFocus.current = false;
+    action.current?.focus({ preventScroll: true });
+  }, [receipts, round]);
+
+  function navigate(index: number, moveFocus = false) {
+    setOverview(false);
+    const id = districtStops[index].id;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const heading = document.getElementById(id + "-title");
+    if (moveFocus) requestAnimationFrame(() => heading?.focus({ preventScroll: true }));
+    document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+    if (location.hash !== "#" + id) history.pushState(null, "", "#" + id);
+  }
+
+  function sell(keyboard: boolean) {
+    if (settled || finished) return;
+    const next = settleBooth(round, cash, choice);
+    if (!next) return;
+    restoreActionFocus.current = keyboard;
+    setReceipts([...receipts, next]);
+  }
+
+  function advance(keyboard: boolean) {
+    if (!settled) return;
+    restoreActionFocus.current = keyboard;
+    if (round === marketDays.length - 1) {
+      const summary = "Closed with " + cash + " fictional credits. " + (cash >= marketGoal ? "Beat the target." : "Target: " + marketGoal + " credits.");
+      activity("Market", "Janpath Market Challenge", summary, receipts.map((receipt) =>
+        marketDays[receipt.day].crowd + " · " + receipt.sold + "/" + marketStock + " " + marketGoods[receipt.good].label.toLowerCase() +
+        " sold at " + receipt.price + " cr · " + receipt.cash + " cr balance").join("\n"));
     }
+    setRound(round + 1);
   }
 
-  function continueGame() {
-    setLastSale(null);
-    if (done) setPrice(openingPrice);
-    setGame(stockCounter(done ? newMarket() : game));
+  function replay(keyboard: boolean) {
+    restoreActionFocus.current = keyboard;
+    setReceipts([]);
+    setRound(0);
+    setChoice(defaultChoice);
   }
 
-  return <section className="market-gateway" aria-labelledby="market-gateway-title">
-    <div className="wrap market-gateway-grid">
-      <div className="market-gateway-copy">
-        <p className="market-eyebrow"><span /> Delhi Market Challenge</p>
-        <h1 id="market-gateway-title">Run the <em>market.</em></h1>
-        <p className="market-gateway-lead">Set your price, meet three kinds of buyers and see how much cash you can take home.</p>
-        <MarketStage stock={game.stock[0]} round={round} />
+  return <section ref={district} className="market-gateway" data-district-stop={stop} data-overview={overview || undefined} aria-label="InteractUp District">
+    <div className="district-viewport">
+      <DistrictCanvas district={district} display={{ good: choice.good, round, sold: settled?.sold ?? null }}
+        overview={overview} onStopChange={setStop} onSelect={navigate} />
+      {overview && <div className="district-overview wrap" id="district-overview">
+        <div className="district-overview-heading"><p className="district-kicker">InteractUp District</p><h2>Pick a <em>stop.</em></h2>
+          <p>Choose a stop to explore its experience.</p></div>
+      </div>}
+      <div className="district-dock wrap">
+        <nav aria-label="District stops" className="district-nav">
+          {districtStops.map((item, index) => <a key={item.id} href={"#" + item.id}
+            aria-current={stop === index && !overview ? "location" : undefined}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              navigate(index, true);
+            }}><span aria-hidden="true">0{index + 1}</span>{item.label}</a>)}
+        </nav>
+        <button type="button" className="district-map-toggle" aria-pressed={overview} onClick={() => setOverview(!overview)}>
+          {overview ? <X size={17} aria-hidden /> : <Map size={17} aria-hidden />} <span>{overview ? "Close map" : "District map"}</span>
+        </button>
+        <a className="district-exit" href="#intro">Explore InteractUp <ArrowDown size={16} aria-hidden /></a>
       </div>
-      <section className="market-ticket-ui" aria-label="Play the Delhi Market Challenge">
-        <div className="market-ticket-top"><span>Counter ledger</span><span>Fictional credits</span></div>
-        <div className="market-round">
-          <div>
-            <p className="market-mono">{done ? "Market closed" : `Round ${round + 1} of ${segments.length}`}</p>
-            <h2>{done ? "Cash out" : segments[round]}</h2>
+    </div>
+    <div className="district-chapters" inert={overview}>
+      <section className="district-chapter" id={districtStops[0].id} aria-labelledby="district-market-title">
+        <div className="wrap district-chapter-grid">
+          <div className="district-heading">
+            <p className="district-kicker">New Delhi · Janpath Market</p>
+            <h1 id="district-market-title" tabIndex={-1}>Run the <em>market.</em></h1>
+            <p className="district-lead">Three crowds. One stall. Can you turn 360 credits into 450?</p>
           </div>
-          <div className="market-round-markers" aria-hidden="true">
-            {segments.map((segment, index) => <span key={segment} data-filled={index <= round ? "" : undefined} />)}
+          <div className="market-ticket-ui district-panel">
+            <div className="market-ticket-top">
+              <span>Stall ledger <span className="market-fiction">· Fictional credits</span></span>
+              <span>{finished ? "Market closed" : "Round " + (round + 1) + " / " + marketDays.length}</span>
+            </div>
+            <div className="market-round">
+              <div><span className="market-round-time">{finished ? "End of day" : crowd.time}</span><h2>{finished ? "Cash out" : crowd.crowd}</h2></div>
+              <div className="market-cash"><span>Balance</span><strong data-market-cash>{cash} <small>cr</small></strong></div>
+            </div>
+            <div className="market-live" role="status" aria-atomic="true">
+              {finished ? <p><strong>{cash >= marketGoal ? "Target reached." : (marketGoal - cash) + " cr short of your target."}</strong> Run saved to Growth Passport.</p>
+                : settled ? <div className="market-receipt"><p><strong>{settled.sold} of {marketStock} sold.</strong> Sales brought in {settled.revenue} cr.</p>
+                  <p>Setup −{settled.spend} cr · Clearance +{settled.returned} cr</p></div>
+                : <p>{crowd.hint}</p>}
+            </div>
+            {finished ? <>
+              <ol className="market-breakdown">{receipts.map((receipt) => <li key={receipt.day}><span>{marketDays[receipt.day].crowd}</span><strong>{receipt.sold}/{marketStock} sold</strong></li>)}</ol>
+              <button ref={action} type="button" className="district-action" onClick={(event) => replay(event.detail === 0)}>Play again <ArrowRight size={19} aria-hidden /></button>
+              <a className="district-secondary" href="/passport/">View Growth Passport <ArrowUpRight size={15} aria-hidden /></a>
+            </> : settled ? <>
+              <p className="market-round-detail">{round < marketDays.length - 1 ? "Next crowd: " + marketDays[round + 1].crowd : "See how your three decisions added up."}</p>
+              <button ref={action} type="button" className="district-action" onClick={(event) => advance(event.detail === 0)}>{round < marketDays.length - 1 ? "Next round" : "Close the market"} <ArrowRight size={19} aria-hidden /></button>
+            </> : <>
+              <fieldset className="market-option"><legend>Stock {marketStock} items</legend><div>
+                {marketGoods.map((good, i) => <button type="button" key={good.label} aria-pressed={choice.good === i}
+                  onClick={() => setChoice({ ...choice, good: i })}>{good.label}</button>)}
+              </div></fieldset>
+              <fieldset className="market-option"><legend>Draw a crowd</legend><div>
+                {marketPitches.map((pitch, i) => <button type="button" key={pitch.name} aria-pressed={choice.pitch === i}
+                  onClick={() => setChoice({ ...choice, pitch: i })}>{pitch.name}<small>{pitch.fee > 0 ? "+" + pitch.fee + " cr" : "Free"}</small></button>)}
+              </div></fieldset>
+              <div className="market-price"><label htmlFor={priceId}>Price per item</label><output htmlFor={priceId}>{choice.price} cr</output>
+                <input id={priceId} type="range" min={12} max={65} value={choice.price}
+                  onChange={(event) => setChoice({ ...choice, price: Number(event.target.value) })} /></div>
+              <button ref={action} type="button" className="district-action" disabled={cost > cash} onClick={(event) => sell(event.detail === 0)}>Open stall <span>{cost} cr setup <ArrowRight size={18} aria-hidden /></span></button>
+              {cost > cash && <p className="market-round-detail">Choose cheaper stock or promotion to fit your balance.</p>}
+            </>}
+            <a className="district-secondary" href="/experiences/market/">Open the full simulator <ArrowUpRight size={15} aria-hidden /></a>
           </div>
         </div>
-        <dl className="market-figures">
-          <div><dt>Cash</dt><dd data-market-cash="">{game.cash}<span> cr</span></dd></div>
-          <div><dt>Notebooks</dt><dd>{game.stock[0]}</dd></div>
-        </dl>
-        <div className="market-price">
-          <div className="market-price-label">
-            <label htmlFor={priceId}>Price per notebook</label>
-            <strong>{price}<span> cr</span></strong>
-          </div>
-          <input id={priceId} type="range" min={10} max={56} value={price} disabled={Boolean(lastSale)}
-            aria-valuetext={`${price} credits`} onChange={(event) => setPrice(Number(event.target.value))} />
-          <div className="market-price-scale"><span>10 cr</span><span>56 cr</span></div>
-        </div>
-        <div className="market-quote" role="status" aria-live="polite" aria-atomic="true">
-          {done ? <p><strong>{net >= 0 ? "+" : "−"}{Math.abs(net)} cr net cash.</strong> Your run is saved to Growth Passport.</p>
-            : lastSale ? <p><strong>{lastSale.sold} sold.</strong> You took in {lastSale.revenue} credits.</p>
-              : <p><strong>{soldEstimate} {offers} likely to sell.</strong> Stock costs {notebook.cost} cr each.</p>}
-        </div>
-        {lastSale
-          ? <button type="button" className="market-submit" onClick={continueGame}>{done ? "Play again" : "Next round"}<ArrowRight size={18} aria-hidden /></button>
-          : <button type="button" className="market-submit" onClick={sell}>Sell at {price} cr<ArrowRight size={18} aria-hidden /></button>}
-        <a className="market-full" href="/experiences/market/">Open full Market Challenge <ArrowUpRight size={15} aria-hidden /></a>
       </section>
-      <a className="market-explore" href="#intro">Explore InteractUp <ArrowDown size={17} aria-hidden /></a>
+      {chapters.map((chapter, index) => {
+        const target = districtStops[index + 1];
+        return <section key={target.id} className="district-chapter" id={target.id} aria-labelledby={target.id + "-title"}>
+          <div className="wrap district-chapter-grid">
+            <div className="district-heading">
+              <p className="district-kicker">{target.name}</p>
+              <h2 id={target.id + "-title"} tabIndex={-1}>{chapter.title[0]} <em>{chapter.title[1]}</em></h2>
+              <p className="district-lead">{chapter.summary}</p>
+            </div>
+            <div className="district-panel district-feature">
+              <h3>{chapter.feature}</h3><p>{chapter.copy}</p>
+              <a className="district-action" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={19} aria-hidden /></a>
+              <a className="district-secondary" href={chapter.secondary[0]}>{chapter.secondary[1]} <ArrowUpRight size={15} aria-hidden /></a>
+            </div>
+          </div>
+        </section>;
+      })}
     </div>
   </section>;
 }

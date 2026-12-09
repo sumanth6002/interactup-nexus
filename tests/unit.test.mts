@@ -8,6 +8,20 @@ import { estimate, immersionTerms } from "../data/official.ts";
 import { buildItinerary, modules } from "../lib/institution.ts";
 import { nextParticipant, participantNames } from "../lib/table.ts";
 import { wrapText } from "../lib/exports.ts";
+import { boothCost, marketGoal, marketOpeningCash, settleBooth } from "../lib/district-market.ts";
+
+test("district trades reconcile stock, promotion, revenue and clearance", () => {
+  assert.equal(boothCost(2, 1), 212);
+  assert.equal(settleBooth(0, 110, { good: 0, price: 22, pitch: 0 }), null);
+  assert.equal(settleBooth(0, 360, { good: 0, price: 66, pitch: 0 }), null);
+  const missed = settleBooth(0, marketOpeningCash, { good: 2, price: 65, pitch: 0 })!;
+  assert.deepEqual([missed.sold, missed.revenue, missed.returned, missed.cash], [0, 0, 96, 256]);
+  const sameOffer = [0, 1, 2].reduce((cash, day) => settleBooth(day, cash, { good: 0, price: 22, pitch: 0 })!.cash, marketOpeningCash);
+  assert.ok(sameOffer < marketGoal);
+  const matchedOffers = [23, 38, 50].reduce((cash, price, day) =>
+    settleBooth(day, cash, { good: day, price, pitch: 1 })!.cash, marketOpeningCash);
+  assert.equal(matchedOffers, 748);
+});
 
 test("institution estimates use the published rate and bound the configuration", () => {
   assert.deepEqual(estimate(20, 2), { perStudent: 6000, total: 120000 });

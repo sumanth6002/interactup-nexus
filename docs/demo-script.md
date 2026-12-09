@@ -4,8 +4,8 @@ Before recording, open the production deployment and preload the homepage, Speak
 
 | Time | Show | Narration |
 | --- | --- | --- |
-| 0–15 s | Change the notebook price in the homepage market. Sell and show the new cash balance and the stock that leaves the 3D counter. | “You can try the Delhi Market Challenge right from the homepage. Changing the price affects how many notebooks sell and how much cash you take in.” |
-| 15–28 s | Follow the ribbon past the campus network into the pinned documentary. Open Experience Lab from the masthead. | “Speaking practice leads into peer collaboration and fieldwork. The Experience Lab gives you a place to start.” |
+| 0–15 s | In Janpath Market, keep notebooks at 23 credits and choose Street sign. Open the stall and show the counter and receipt. | “Each crowd shops differently. Pick your stock and promotion, set a price and see how close you come to 450 credits.” |
+| 15–28 s | Scroll into the Speaking Arena, open the district map and choose the arena from the model or the stop links. | “The district connects the market to speaking practice, fieldwork and campus collaboration. Every stop opens a tool you can use.” |
 | 28–50 s | Open Speaking Arena with a 30-second prompt. Enable the mic, speak briefly, then finish and show the Voice Receipt. | “The meter responds to the live microphone. The receipt uses available measurements. Timer-only practice works as well.” |
 | 50–68 s | Open Market Challenge. Negotiate, buy stock and sell in round one. | “Supplier terms and selling price change cash, demand and the stock left for the next segment.” |
 | 68–83 s | Edit a pitch beat. In AdMack, change composition and show the PNG export. | “A visitor can leave with an outline they rehearsed or artwork they created.” |

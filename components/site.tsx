@@ -8,6 +8,7 @@ import { official } from "../data/official";
 import { Action, Ribbon } from "./primitives";
 
 const nav = [
+  ["3D District", "/#district-market"],
   ["Programmes", "/programmes/"], ["Experience Lab", "/experiences/"], ["Immersion", "/immersion/"],
   ["Community", "/community/"], ["About", "/about/"],
 ];

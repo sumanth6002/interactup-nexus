@@ -1,6 +1,6 @@
 # InteractUp — Experience Your Potential
 
-A competition concept for the InteractUp Nexus National Hackathon. The site introduces InteractUp’s published initiatives and lets visitors practise public speaking, make market decisions, rehearse a pitch or design a campaign. Faculty can generate a Delhi itinerary and budget draft. Students can prepare a chapter proposal or host a timed group discussion.
+A competition concept for the InteractUp Nexus National Hackathon. The homepage opens in an explorable 3D district that connects a playable Janpath market, Speaking Arena, Delhi Immersion and Campus Commons. Visitors can also rehearse a pitch or design a campaign. Faculty can generate a Delhi itinerary and budget draft. Students can prepare a chapter proposal or host a timed group discussion.
 
 ![Desktop homepage and Cherry & Glacier artwork](docs/images/home-desktop.webp)
 

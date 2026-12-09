@@ -1,0 +1,175 @@
+import * as THREE from "three";
+import { createDistrictModels, locations } from "./district-models";
+
+export type DistrictDisplay = { round: number; good: number; sold: number | null };
+type Frame = DistrictDisplay & {
+  stop: number; x: number; y: number; age: number; overview: number; reduced: boolean;
+};
+
+export function createDistrictRenderer(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
+  if (!context) throw new Error("WebGL 2 is unavailable.");
+  const renderer = new THREE.WebGLRenderer({ canvas, context });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.48;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color("#211823");
+  const fog = new THREE.FogExp2("#211823", .027);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(39, 1, .08, 115);
+  const ray = new THREE.Raycaster();
+  scene.add(new THREE.HemisphereLight("#ffe4ba", "#755b86", 2.25));
+  const key = new THREE.DirectionalLight("#ffcc9b", 3.05);
+  key.position.set(-14, 24, -2);
+  key.target.position.set(0, 0, -14);
+  key.castShadow = true;
+  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.camera.left = -23; key.shadow.camera.right = 23;
+  key.shadow.camera.top = 23; key.shadow.camera.bottom = -23;
+  key.shadow.camera.far = 67;
+  key.shadow.normalBias = .035;
+  key.shadow.bias = -.00015;
+  scene.add(key, key.target);
+  const dusk = new THREE.DirectionalLight("#8eb8ff", 2.5);
+  dusk.position.set(8, 5, -10);
+  scene.add(dusk);
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(260, 260),
+    new THREE.MeshStandardMaterial({ color: "#241928", roughness: .92, metalness: .18 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -.45;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const grid = new THREE.GridHelper(100, 120, "#665568", "#665568");
+  grid.position.set(0, -.444, -12);
+  grid.material.transparent = true;
+  grid.material.opacity = .28;
+  scene.add(grid);
+
+  const shadows = new THREE.CanvasTexture(makeShadow());
+  const shadowMaterial = new THREE.MeshBasicMaterial({ map: shadows, transparent: true, depthWrite: false });
+  const shadowShape = new THREE.PlaneGeometry(12, 9.2);
+  for (const [x, , z] of locations) {
+    const shadow = new THREE.Mesh(shadowShape, shadowMaterial);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(x, -.438, z);
+    scene.add(shadow);
+  }
+
+  const { goods, visitors, pickTargets, light } = createDistrictModels(scene);
+  const look = new THREE.Vector3();
+  const aim = new THREE.Vector3();
+  const position = new THREE.Vector3();
+  const desired = new THREE.Vector3();
+  let narrow = false, width = 1, height = 1;
+  let shadowGood = -1, shadowSold: number | null = null;
+  const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
+
+  function resize(w: number, h: number) {
+    width = w; height = h; narrow = w <= 760;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, narrow ? 1.35 : 1.65));
+    renderer.setSize(w, h, false);
+  }
+
+  function draw(frame: Frame) {
+    const stop = Math.min(locations.length - 1, Math.max(0, frame.stop));
+    const index = Math.min(Math.floor(stop), locations.length - 2);
+    const t = THREE.MathUtils.smoothstep(stop - index, 0, 1);
+    const [x, , z] = locations[index];
+    const [nextX, , nextZ] = locations[index + 1];
+    const side = Math.cos(stop * Math.PI) * 3.1;
+    const centerX = THREE.MathUtils.lerp(x, nextX, t);
+    const centerZ = THREE.MathUtils.lerp(z, nextZ, t);
+    look.set(centerX, 1.18, centerZ);
+    const distance = narrow ? 17.25 : 11.5;
+    position.set(centerX + side + frame.x * .62, 5.45 + frame.y * .45, centerZ + distance);
+    aim.set(0, 0, -14);
+    desired.set(narrow ? 12 : 31, narrow ? 23 : 22, narrow ? 31 : 18);
+    const blend = frame.overview;
+    look.lerp(aim, blend);
+    position.lerp(desired, blend);
+    const shiftX = narrow ? 0 : THREE.MathUtils.lerp(.185, -.09, blend);
+    const shiftY = narrow ? THREE.MathUtils.lerp(.199, 0, blend) : THREE.MathUtils.lerp(.008, -.045, blend);
+    camera.setViewOffset(width, height, width * shiftX, height * shiftY, width, height);
+    camera.position.copy(position);
+    camera.lookAt(look);
+    fog.density = THREE.MathUtils.lerp(.027, .012, blend);
+
+    const age = frame.reduced ? 4 : frame.age;
+    for (let product = 0; product < goods.length; product++) {
+      goods[product].forEach((item, i) => {
+        const bought = frame.sold !== null && i >= goods[product].length - frame.sold;
+        const exit = bought ? THREE.MathUtils.smoothstep(age - .31 - i * .055, 0, .54) : 0;
+        item.visible = product === frame.good && exit < 1;
+        if (!item.visible) return;
+        item.position.y = 1.28 + exit * .62;
+        item.scale.setScalar(1 - exit * .92);
+      });
+    }
+    visitors.forEach((person, i) => {
+      const arrival = age - i * .07;
+      person.visible = frame.sold !== null && i < Math.min(frame.sold, visitors.length) && arrival > 0 && arrival < 2.35;
+      if (!person.visible) return;
+      const walk = THREE.MathUtils.smoothstep(arrival, 0, .65) * (1 - THREE.MathUtils.smoothstep(arrival, 1.18, 2.3));
+      person.position.set((i - 2.5) * .68 + (1 - walk) * 1.75, Math.sin(arrival * 18) * .034, 4.3 - walk * 2.45);
+      person.rotation.y = arrival < 1.25 ? Math.PI : Math.PI / 4;
+      person.scale.setScalar(.88);
+    });
+    light.color.copy(daylight[Math.min(frame.round, daylight.length - 1)]);
+    light.intensity = 22 + (frame.sold ? Math.sin(Math.PI * Math.min(1, age / 1.5)) * 15 : 0);
+    if (frame.good !== shadowGood || frame.sold !== shadowSold || (frame.sold !== null && age < 2.75)) {
+      shadowGood = frame.good;
+      shadowSold = frame.sold;
+      renderer.shadowMap.needsUpdate = true;
+    }
+    renderer.render(scene, camera);
+  }
+
+  return {
+    resize,
+    draw,
+    pick(x: number, y: number) {
+      ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
+      const target = ray.intersectObjects(pickTargets, false)[0]?.object;
+      return target?.userData.stop as number | undefined;
+    },
+    dispose() {
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+      const maps = new Set<THREE.Texture>();
+      scene.traverse((object) => {
+        if (!(object instanceof THREE.Mesh || object instanceof THREE.LineSegments || object instanceof THREE.Points)) return;
+        geometries.add(object.geometry);
+        for (const material of [object.material].flat()) {
+          materials.add(material);
+          if ("map" in material && material.map instanceof THREE.Texture) maps.add(material.map);
+        }
+      });
+      geometries.forEach((geometry) => geometry.dispose());
+      materials.forEach((material) => material.dispose());
+      maps.forEach((map) => map.dispose());
+      key.shadow.dispose();
+      renderer.dispose();
+    },
+  };
+}
+
+function makeShadow() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const shade = ctx.createRadialGradient(64, 64, 14, 64, 64, 64);
+    shade.addColorStop(0, "#0e0a10ef");
+    shade.addColorStop(.59, "#130a13bd");
+    shade.addColorStop(1, "#130a1300");
+    ctx.fillStyle = shade;
+    ctx.fillRect(0, 0, 128, 128);
+  }
+  return canvas;
+}
