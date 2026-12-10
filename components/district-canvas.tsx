@@ -67,6 +67,11 @@ export function DistrictCanvas({
     if (!root || !view || !canvas) return;
 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const stacked = matchMedia("(max-width: 760px)");
+    const nativeScrollEnd = "onscrollend" in window;
+    let settleTimer = 0;
+    let lastScrollY = window.scrollY;
+    let scrollDirection = 0;
     let sections: HTMLElement[] = [];
     let lastRoute: string | undefined;
     let lastLab: LabStationKey | null = null;
@@ -253,6 +258,18 @@ export function DistrictCanvas({
       if (renderer && !frame && !document.hidden) frame = requestAnimationFrame(render);
     }
 
+    function chapterPosition() {
+      const local = top - root!.getBoundingClientRect().top;
+      let chapter = 0;
+      for (let i = 1; i < sections.length; i++) {
+        if (local + 16 >= sections[i].offsetTop) chapter = i;
+      }
+      const start = sections[chapter].offsetTop;
+      const next = sections[chapter + 1]?.offsetTop ?? start + height;
+      const ratio = Math.max(0, (local - start) / Math.max(1, next - start));
+      return { chapter, local, start, next, ratio };
+    }
+
     function readPosition(requestFrame = true) {
       const state = read();
       if (state.route !== lastRoute) {
@@ -281,14 +298,7 @@ export function DistrictCanvas({
       }
       if (!sections.length) return;
       targetWalk = 0;
-      const local = top - root!.getBoundingClientRect().top;
-      let chapter = 0;
-      for (let i = 1; i < sections.length; i++) {
-        if (local + 16 >= sections[i].offsetTop) chapter = i;
-      }
-      const start = sections[chapter].offsetTop;
-      const next = sections[chapter + 1]?.offsetTop ?? start + height;
-      const ratio = Math.max(0, (local - start) / Math.max(1, next - start));
+      const { chapter, ratio } = chapterPosition();
       const previous = target;
       target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : smoothstep(ratio, .36, 1));
       if (!renderer || motion.matches) present(chapter);
@@ -300,7 +310,7 @@ export function DistrictCanvas({
       const reveal = (motion.matches ? 1 : 1 - smoothstep(Math.abs(progress - chapter), .10, .50)).toFixed(3);
       const section = sections[chapter];
       if (!section) return;
-      if (chapter !== paintedChapter && docked) {
+      if (docked && (docked !== section || reveal !== "1.000")) {
         delete docked.dataset.docked;
         docked = undefined;
       }
@@ -325,13 +335,47 @@ export function DistrictCanvas({
       readPosition();
     }
 
+    function settleChapter() {
+      const state = read();
+      if (state.room !== null || state.overview || motion.matches || sections.length < 2) return;
+      const { chapter, local, start, next, ratio } = chapterPosition();
+      if (chapter === sections.length - 1) return;
+      let destination: number;
+      if (scrollDirection > 0 && ratio >= .67) {
+        if (stacked.matches) {
+          const panel = sections[chapter].querySelector(".district-panel");
+          const dock = root!.querySelector(".district-dock");
+          if (panel && panel.getBoundingClientRect().bottom > height + top - (dock?.clientHeight ?? 0) - 12) return;
+        }
+        destination = next;
+      } else if (scrollDirection < 0 && !stacked.matches && ratio >= .36 && ratio <= .64) {
+        destination = start;
+      } else {
+        return;
+      }
+      if (Math.abs(destination - local) > 16) {
+        window.scrollTo({ top: window.scrollY + destination - local, behavior: "smooth" });
+      }
+    }
+
+    function scrollWindow() {
+      const position = window.scrollY;
+      if (position !== lastScrollY) scrollDirection = Math.sign(position - lastScrollY);
+      lastScrollY = position;
+      scroll();
+      if (!nativeScrollEnd) {
+        window.clearTimeout(settleTimer);
+        settleTimer = window.setTimeout(settleChapter, 145);
+      }
+    }
+
     function refresh() {
       if (renderer && !document.hidden) {
         cancelAnimationFrame(frame);
         render(performance.now());
       } else {
         top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
-      readPosition();
+        readPosition();
       }
     }
 
@@ -424,7 +468,8 @@ export function DistrictCanvas({
       attributes: true,
       attributeFilter: ["disabled", "data-world-control", "inert"],
     });
-    window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("scroll", scrollWindow, { passive: true });
+    if (nativeScrollEnd) window.addEventListener("scrollend", settleChapter);
     window.addEventListener("popstate", restoreView);
     window.addEventListener("hashchange", restoreView);
     root.addEventListener("scroll", scroll, { passive: true });
@@ -461,7 +506,9 @@ export function DistrictCanvas({
       actions.disconnect();
       cancelAnimationFrame(frame);
       renderer?.dispose();
-      window.removeEventListener("scroll", scroll);
+      window.removeEventListener("scroll", scrollWindow);
+      window.removeEventListener("scrollend", settleChapter);
+      window.clearTimeout(settleTimer);
       window.removeEventListener("popstate", restoreView);
       window.removeEventListener("hashchange", restoreView);
       root.removeEventListener("scroll", scroll);

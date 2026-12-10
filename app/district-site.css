@@ -152,7 +152,8 @@ html:has(.district-site) {scroll-padding-top:72px;scroll-padding-bottom:6rem;scr
     position:fixed;inset:calc(var(--district-top) + var(--world-stage)) 0 var(--world-rail);overflow:auto;
     overscroll-behavior:contain;scroll-padding-block:1rem;scrollbar-width:thin;scrollbar-color:#8d6b75 #211823;
   }
-  .world-workspace {width:calc(100% - 2rem);margin:0 auto .7rem}
+  .district-site[data-lab-station="arena"] {--world-stage:min(29svh,235px)}
+  .world-workspace,.district-site[data-lab-station] .world-workspace {width:calc(100% - 2rem);margin:0 auto .7rem}
 }
 @media (max-width:760px) {
   .district-site {--district-dock:4.3rem}

@@ -112,46 +112,48 @@ export function MarketGateway() {
             <h2 id="district-market-title" tabIndex={-1}>Run the <em>market.</em></h2>
             <p className="district-lead">Turn 360 credits into 450 across three crowds.</p>
           </div>
-          <div className="market-ticket-ui district-panel" inert={active !== districtIndex.market}>
-            <div className="market-ticket-top">
-              <span>Stall ledger <span className="market-fiction">· Fictional credits</span></span>
-              <span>{finished ? "Market closed" : "Round " + (round + 1) + " / " + marketDays.length}</span>
+          <div className="district-panel-dock">
+            <div className="market-ticket-ui district-panel" inert={active !== districtIndex.market}>
+              <div className="market-ticket-top">
+                <span>Stall ledger <span className="market-fiction">· Fictional credits</span></span>
+                <span>{finished ? "Market closed" : "Round " + (round + 1) + " / " + marketDays.length}</span>
+              </div>
+              <div className="market-round">
+                <div><span className="market-round-time">{finished ? "End of day" : crowd.time}</span><h2>{finished ? "Cash out" : crowd.crowd}</h2></div>
+                <div className="market-cash"><span>Balance</span><strong data-market-cash>{cash} <small>cr</small></strong></div>
+              </div>
+              <div className="market-live" role="status" aria-atomic="true">
+                {finished ? <p><strong>{cash >= marketGoal ? "Target reached." : (marketGoal - cash) + " cr short of your target."}</strong> Run saved to Growth Passport.</p>
+                  : settled ? <div className="market-receipt"><p><strong>{settled.sold} of {marketStock} sold.</strong> Sales brought in {settled.revenue} cr.</p>
+                    <p>{settled.visitors - settled.sold} left without buying.</p>
+                    <p>Setup −{settled.spend} cr · Clearance +{settled.returned} cr</p></div>
+                  : <><p>{crowd.hint}</p><p className="market-traffic" data-demand={buyers === 0 ? "quiet" : buyers < marketStock ? "browsing" : "busy"}>{interest}</p></>}
+              </div>
+              {finished ? <>
+                <ol className="market-breakdown">{receipts.map((receipt) => <li key={receipt.day}><span>{marketDays[receipt.day].crowd}</span><strong>{receipt.sold}/{marketStock} sold</strong></li>)}</ol>
+                <button ref={action} type="button" className="district-action" onClick={(event) => replay(event.detail === 0)}>Play again <ArrowRight size={19} aria-hidden /></button>
+                <a className="district-secondary" href="/passport/">View Growth Passport <ArrowUpRight size={15} aria-hidden /></a>
+              </> : settled ? <>
+                <p className="market-round-detail">{round < marketDays.length - 1 ? "Next crowd: " + marketDays[round + 1].crowd : "See how your three decisions added up."}</p>
+                <button ref={action} type="button" className="district-action" onClick={(event) => advance(event.detail === 0)}>{round < marketDays.length - 1 ? "Next round" : "Close the market"} <ArrowRight size={19} aria-hidden /></button>
+              </> : <>
+                <fieldset className="market-option"><legend>Stock {marketStock} items</legend><div>
+                  {marketGoods.map((good, i) => <button type="button" key={good.label} aria-pressed={choice.good === i}
+                    onClick={() => setChoice({ ...choice, good: i })}>{good.label}</button>)}
+                </div></fieldset>
+                <fieldset className="market-option"><legend>Draw a crowd</legend><div>
+                  {marketPitches.map((pitch, i) => <button type="button" key={pitch.name} aria-pressed={choice.pitch === i}
+                    onClick={() => setChoice({ ...choice, pitch: i })}>{pitch.name}<small>{pitch.fee > 0 ? "+" + pitch.fee + " cr" : "Free"}</small></button>)}
+                </div></fieldset>
+                <div className="market-price"><label htmlFor={priceId}>Price per item</label><output htmlFor={priceId}>{choice.price} cr</output>
+                  <input id={priceId} type="range" min={12} max={65} value={choice.price}
+                    onChange={(event) => setChoice({ ...choice, price: Number(event.target.value) })} /></div>
+                <button ref={action} type="button" className="district-action" data-world-control={districtIndex.market} data-world-label="Open stall"
+                  disabled={cost > cash} onClick={(event) => sell(event.detail === 0)}>Open stall <span>{cost} cr setup <ArrowRight size={18} aria-hidden /></span></button>
+                {cost > cash && <p className="market-round-detail">Choose cheaper stock or promotion to fit your balance.</p>}
+              </>}
+              <a className="district-secondary" href="/experiences/market/">Open the full simulator <ArrowUpRight size={15} aria-hidden /></a>
             </div>
-            <div className="market-round">
-              <div><span className="market-round-time">{finished ? "End of day" : crowd.time}</span><h2>{finished ? "Cash out" : crowd.crowd}</h2></div>
-              <div className="market-cash"><span>Balance</span><strong data-market-cash>{cash} <small>cr</small></strong></div>
-            </div>
-            <div className="market-live" role="status" aria-atomic="true">
-              {finished ? <p><strong>{cash >= marketGoal ? "Target reached." : (marketGoal - cash) + " cr short of your target."}</strong> Run saved to Growth Passport.</p>
-                : settled ? <div className="market-receipt"><p><strong>{settled.sold} of {marketStock} sold.</strong> Sales brought in {settled.revenue} cr.</p>
-                  <p>{settled.visitors - settled.sold} left without buying.</p>
-                  <p>Setup −{settled.spend} cr · Clearance +{settled.returned} cr</p></div>
-                : <><p>{crowd.hint}</p><p className="market-traffic" data-demand={buyers === 0 ? "quiet" : buyers < marketStock ? "browsing" : "busy"}>{interest}</p></>}
-            </div>
-            {finished ? <>
-              <ol className="market-breakdown">{receipts.map((receipt) => <li key={receipt.day}><span>{marketDays[receipt.day].crowd}</span><strong>{receipt.sold}/{marketStock} sold</strong></li>)}</ol>
-              <button ref={action} type="button" className="district-action" onClick={(event) => replay(event.detail === 0)}>Play again <ArrowRight size={19} aria-hidden /></button>
-              <a className="district-secondary" href="/passport/">View Growth Passport <ArrowUpRight size={15} aria-hidden /></a>
-            </> : settled ? <>
-              <p className="market-round-detail">{round < marketDays.length - 1 ? "Next crowd: " + marketDays[round + 1].crowd : "See how your three decisions added up."}</p>
-              <button ref={action} type="button" className="district-action" onClick={(event) => advance(event.detail === 0)}>{round < marketDays.length - 1 ? "Next round" : "Close the market"} <ArrowRight size={19} aria-hidden /></button>
-            </> : <>
-              <fieldset className="market-option"><legend>Stock {marketStock} items</legend><div>
-                {marketGoods.map((good, i) => <button type="button" key={good.label} aria-pressed={choice.good === i}
-                  onClick={() => setChoice({ ...choice, good: i })}>{good.label}</button>)}
-              </div></fieldset>
-              <fieldset className="market-option"><legend>Draw a crowd</legend><div>
-                {marketPitches.map((pitch, i) => <button type="button" key={pitch.name} aria-pressed={choice.pitch === i}
-                  onClick={() => setChoice({ ...choice, pitch: i })}>{pitch.name}<small>{pitch.fee > 0 ? "+" + pitch.fee + " cr" : "Free"}</small></button>)}
-              </div></fieldset>
-              <div className="market-price"><label htmlFor={priceId}>Price per item</label><output htmlFor={priceId}>{choice.price} cr</output>
-                <input id={priceId} type="range" min={12} max={65} value={choice.price}
-                  onChange={(event) => setChoice({ ...choice, price: Number(event.target.value) })} /></div>
-              <button ref={action} type="button" className="district-action" data-world-control={districtIndex.market} data-world-label="Open stall"
-                disabled={cost > cash} onClick={(event) => sell(event.detail === 0)}>Open stall <span>{cost} cr setup <ArrowRight size={18} aria-hidden /></span></button>
-              {cost > cash && <p className="market-round-detail">Choose cheaper stock or promotion to fit your balance.</p>}
-            </>}
-            <a className="district-secondary" href="/experiences/market/">Open the full simulator <ArrowUpRight size={15} aria-hidden /></a>
           </div>
         </div>
       </section>;
@@ -169,12 +171,14 @@ export function MarketGateway() {
               <Title id={target.id + "-title"} tabIndex={-1}>{chapter.title[0]} <em>{chapter.title[1]}</em></Title>
               <p className="district-lead">{chapter.summary}</p>
             </div>
-            <div className="district-panel district-feature" inert={active !== index}>
-              <h3>{chapter.feature}</h3>
-              <Interaction />
-              {chapter.primary && <a className="district-secondary" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={16} aria-hidden /></a>}
-              <a className="district-secondary" href={chapter.secondary[0]}>{chapter.secondary[1]} <ArrowUpRight size={15} aria-hidden /></a>
-              {"extra" in chapter && <a className="district-secondary" href={chapter.extra[0]}>{chapter.extra[1]} <ArrowUpRight size={15} aria-hidden /></a>}
+            <div className="district-panel-dock">
+              <div className="district-panel district-feature" inert={active !== index}>
+                <h3>{chapter.feature}</h3>
+                <Interaction />
+                {chapter.primary && <a className="district-secondary" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={16} aria-hidden /></a>}
+                <a className="district-secondary" href={chapter.secondary[0]}>{chapter.secondary[1]} <ArrowUpRight size={15} aria-hidden /></a>
+                {"extra" in chapter && <a className="district-secondary" href={chapter.extra[0]}>{chapter.extra[1]} <ArrowUpRight size={15} aria-hidden /></a>}
+              </div>
             </div>
           </div>
         </section>;

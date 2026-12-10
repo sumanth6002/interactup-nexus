@@ -69,14 +69,6 @@ function makeBoard(width: number, height: number) {
   return { canvas, ctx, texture };
 }
 
-const arenaRoomLabels = [
-  "Private practice room",
-  "Discussion circle",
-  "Classroom",
-  "Professional conference",
-  "Large auditorium",
-];
-
 export function createArenaAuditorium() {
   const group = new THREE.Group();
   const dynamic = new Set<THREE.Object3D>();
@@ -205,14 +197,6 @@ export function createArenaAuditorium() {
     }
   }
 
-  // Stage backdrop display screen (CanvasTexture) — positioned cleanly below truss and clear of mic
-  const screenBoard = makeBoard(1024, 384);
-  const screenMat = new THREE.MeshBasicMaterial({ map: screenBoard.texture, toneMapped: false });
-  addPart(group, box, ink, [4.25, 1.62, 0.14], [0, 2.74, -1.72]);
-  addPart(group, box, brass, [4.34, 1.70, 0.06], [0, 2.74, -1.75], false);
-  const screenMesh = addPart(group, new THREE.PlaneGeometry(4.02, 1.44), screenMat, [1, 1, 1], [0, 2.74, -1.63], false);
-  dynamic.add(screenMesh);
-
   // Audio-reactive spectrum light columns behind the stage edge
   const bars: { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
   const barCount = 20;
@@ -249,55 +233,9 @@ export function createArenaAuditorium() {
   batchStaticDetails(group, dynamic);
   group.visible = false;
 
-  let lastSignature = "";
   function update(data: ArenaTelemetry) {
     const room = Math.max(0, Math.min(4, data.room ?? 0));
     const phase = data.phase ?? "Setup";
-    const prompt = (data.prompt ?? "Practise with the live microphone meter and save a Voice Receipt.").trim();
-    const signature = `${room}|${phase}|${prompt}`;
-
-    if (signature !== lastSignature) {
-      lastSignature = signature;
-      const { ctx, canvas, texture } = screenBoard;
-      ctx.fillStyle = "#1d1422";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      // Subtle architectural frame + Cherry/Butter header
-      ctx.strokeStyle = "#c88a58";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
-
-      ctx.fillStyle = phase === "Speaking" ? "#790c35" : "#2d1e30";
-      ctx.fillRect(18, 18, canvas.width - 36, 72);
-
-      ctx.fillStyle = "#ffdd85";
-      ctx.font = "600 24px monospace";
-      ctx.fillText(`SPEAKING ARENA  /  ${(arenaRoomLabels[room] ?? "Practice").toUpperCase()}`, 44, 62);
-
-      ctx.textAlign = "right";
-      ctx.fillStyle = phase === "Speaking" ? "#c6e8fa" : "#ffdd85";
-      ctx.fillText(phase.toUpperCase(), canvas.width - 44, 62);
-      ctx.textAlign = "left";
-
-      ctx.fillStyle = "#f6f8fc";
-      ctx.font = "bold 44px Georgia, serif";
-      const lines = wrapText(ctx, prompt, canvas.width - 96).slice(0, 3);
-      lines.forEach((line, idx) => {
-        ctx.fillText(line, 44, 165 + idx * 58);
-      });
-
-      ctx.fillStyle = "#c6e8fa";
-      ctx.font = "500 21px monospace";
-      ctx.fillText(
-        phase === "Speaking"
-          ? "LIVE SESSION IN PROGRESS · SIGNAL PROCESSED LOCALLY"
-          : "CHOOSE A ROOM · SPEAK AGAINST THE CLOCK",
-        44,
-        canvas.height - 40,
-      );
-      texture.needsUpdate = true;
-    }
-
     // Room-size tier lighting
     tierLights.forEach((mat, idx) => {
       const lit = idx <= Math.min(3, room);
@@ -305,7 +243,7 @@ export function createArenaAuditorium() {
     });
 
     // Beam intensity by phase
-    const beamOpacity = phase === "Speaking" ? 0.14 : phase === "Countdown" ? 0.11 : 0.065;
+    const beamOpacity = phase === "Speaking" ? 0.09 : phase === "Countdown" ? 0.065 : 0.034;
     const beamColor = phase === "Speaking" ? "#c6e8fa" : "#ffdd85";
     for (const mat of beams) {
       mat.opacity = beamOpacity;

@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { programmes } from "../data/programmes";
 import { districtIndex } from "./district-stops";
 import { wrapText } from "./exports";
+import { topics } from "./prompts";
 
 export type PropHelpers = {
   box: (parent: THREE.Object3D, mat: THREE.Material, size: [number, number, number], at: [number, number, number]) => THREE.Mesh;
@@ -42,6 +43,48 @@ function makeCanvasTexture(width: number, height: number) {
   return { canvas, ctx, texture };
 }
 
+export function buildArenaPrompt(stage: THREE.Group, h: PropHelpers) {
+  const { canvas, ctx, texture } = makeCanvasTexture(960, 336);
+  const { brass, ink } = h.materials;
+  h.box(stage, ink, [2.88, 1.19, .085], [0, 2.32, -1.306]).castShadow = false;
+  h.box(stage, brass, [2.93, 1.22, .045], [0, 2.32, -1.34]).castShadow = false;
+  const screen = h.mount(stage, new THREE.PlaneGeometry(2.78, 1.08),
+    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false, fog: false }), [1, 1, 1], [0, 2.32, -1.25]);
+  screen.castShadow = screen.receiveShadow = false;
+  let previous = "";
+
+  function update(prompt = topics.Reflection[0], phase = "") {
+    const signature = `${phase}|${prompt}`;
+    if (signature === previous) return;
+    previous = signature;
+    ctx.fillStyle = "#1d1422";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = phase === "Speaking" ? "#790c35" : "#2d1e30";
+    ctx.fillRect(0, 0, canvas.width, 69);
+
+    ctx.fillStyle = "#ffdd85";
+    ctx.font = "700 34px monospace";
+    ctx.fillText("PROMPT", 38, 47);
+
+    ctx.fillStyle = "#fff6ea";
+    let font = 78;
+    ctx.font = `700 ${font}px Arial, sans-serif`;
+    let lines = wrapText(ctx, prompt, canvas.width - 76);
+    while (lines.length * font * 1.12 > 238) {
+      font -= 2;
+      ctx.font = `700 ${font}px Arial, sans-serif`;
+      lines = wrapText(ctx, prompt, canvas.width - 76);
+    }
+    const lineHeight = font * 1.12;
+    const baseline = 69 + (canvas.height - 69 - lines.length * lineHeight) / 2 + font * .87;
+    lines.forEach((line, index) => ctx.fillText(line, 38, baseline + index * lineHeight));
+    texture.needsUpdate = true;
+  }
+
+  update();
+  return { update };
+}
+
 export function buildLibraryScene(library: THREE.Group, h: PropHelpers) {
   const dynamic: THREE.Object3D[] = [];
   const subTargets: THREE.Object3D[] = [];
@@ -55,7 +98,7 @@ export function buildLibraryScene(library: THREE.Group, h: PropHelpers) {
 
   // 15 distinct programme volumes across 3 shelves (5 per shelf)
   const palette = [wine, blue, cream, stone, h.standard("#4b5f69", 0.18, 0.45)];
-  const spines: THREE.MeshStandardMaterial[] = [];
+  const volumes: { book: THREE.Group; cover: THREE.MeshStandardMaterial; restZ: number; pull: number }[] = [];
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
   for (let shelf = 0; shelf < 4; shelf++) {
@@ -80,7 +123,7 @@ export function buildLibraryScene(library: THREE.Group, h: PropHelpers) {
 
     const coverMat = palette[idx % palette.length].clone();
     coverMat.emissive.set("#ffc47f");
-    spines.push(coverMat);
+    volumes.push({ book, cover: coverMat, restZ: z, pull: 0 });
     const thickness = .20 + idx % 4 * .022;
     const spine = h.box(book, coverMat, [thickness, height, .044], [0, 0, .158]);
     for (const side of [-1, 1]) {
@@ -110,9 +153,9 @@ export function buildLibraryScene(library: THREE.Group, h: PropHelpers) {
       slot % 2 === 0 ? -0.07 : 0.06;
 
     const hit = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.56, 0.52), hitMat);
-    hit.position.set(x, y, z + 0.12);
+    hit.position.z = .08;
     hit.userData = { stop: districtIndex.library, book: idx };
-    library.add(hit);
+    book.add(hit);
     subTargets.push(hit);
 
 
@@ -225,8 +268,11 @@ export function buildLibraryScene(library: THREE.Group, h: PropHelpers) {
     }
     const eased = THREE.MathUtils.smoothstep(flipTimer, 0, 1);
 
-    for (const [index, cover] of spines.entries()) {
-      cover.emissiveIntensity = index === idx ? .26 : .025;
+    const slide = reduced ? 1 : 1 - Math.exp(-dt * 9);
+    for (const [index, volume] of volumes.entries()) {
+      volume.pull = THREE.MathUtils.lerp(volume.pull, Number(index === idx), slide);
+      volume.book.position.z = volume.restZ + volume.pull * .245;
+      volume.cover.emissiveIntensity = .025 + volume.pull * .52;
     }
 
     // Subtle lift & cover settle on the podium book when flipping programmes
@@ -574,11 +620,64 @@ export function buildWelcomeLounge(welcome: THREE.Group, h: PropHelpers) {
   const skin = h.standard("#a96e52", 0.04, 0.84);
   const hair = h.standard("#29212a", 0.08, 0.76);
 
-  // Architectural terrazzo floor inset + suspended overhead pendant globes
+  // Glazed office wings behind the reception desk
+  const mullion = h.standard("#544653", .46, .48);
+  const skyline = h.standard("#536271", .04, .84);
+  const glazing = new THREE.MeshBasicMaterial({ color: "#abb8c3", fog: true, toneMapped: false });
+  const ceiling = h.standard("#877473", .19, .68);
+  const upholstery = h.standard("#637984", .05, .9);
+  h.box(welcome, ceiling, [7.08, .128, .46], [0, 3.22, -2.43]);
+  h.box(welcome, warm, [6.82, .032, .043], [0, 3.134, -2.235]).castShadow = false;
+  for (const x of [-3.48, -1.30, 1.30, 3.48]) {
+    h.box(welcome, mullion, [.095, 3.17, .18], [x, 1.62, -2.43]);
+  }
+  for (const side of [-1, 1]) {
+    const x = side * 2.4;
+    h.box(welcome, glazing, [2.15, 2.88, .03], [x, 1.67, -2.53]).castShadow = false;
+    h.box(welcome, mullion, [2.20, .49, .13], [x, .30, -2.43]);
+    h.box(welcome, brass, [2.18, .035, .15], [x, .63, -2.40]);
+    h.box(welcome, mullion, [2.18, .045, .15], [x, 2.64, -2.415]);
+    h.box(welcome, mullion, [.048, 2.59, .11], [x, 1.83, -2.42]);
+    for (const [column, height] of [.52, .70, .40, .84, .64].entries()) {
+      const bx = x + (column - 2) * .44;
+      const by = .54 + height * .5;
+      h.box(welcome, skyline, [.38, height, .025], [bx, by, -2.49]).castShadow = false;
+      for (const y of [by + height * .12, by + height * .32]) {
+        h.box(welcome, blue, [.19, .025, .013], [bx, y, -2.47]).castShadow = false;
+      }
+    }
+    const outer = side * 3.48;
+    h.box(welcome, mullion, [.10, .095, 1.52], [outer, 3.2, -1.68]);
+    h.box(welcome, mullion, [.10, 3.17, .115], [outer, 1.62, -.94]);
+    h.box(welcome, timber, [.094, .49, 1.49], [outer, .30, -1.68]);
+    h.box(welcome, brass, [.12, .035, 1.49], [outer, .555, -1.68]);
+
+    h.box(welcome, timber, [1.70, .075, .66], [x, .88, -1.90]);
+    for (const dx of [-.75, .75]) {
+      h.box(welcome, ink, [.065, .76, .50], [x + dx, .46, -1.90]);
+    }
+    h.box(welcome, timber, [.40, .66, .51], [x + side * .49, .43, -1.87]);
+    for (const y of [.34, .56]) h.box(welcome, brass, [.15, .021, .043], [x + side * .49, y, -1.60]);
+    const monitorX = x - side * .14;
+    h.box(welcome, ink, [.72, .43, .066], [monitorX, 1.25, -2.02]);
+    h.box(welcome, upholstery, [.65, .36, .024], [monitorX, 1.25, -1.983]);
+    h.box(welcome, ink, [.047, .18, .046], [monitorX, .99, -2.02]);
+    h.box(welcome, ink, [.31, .027, .13], [monitorX, .932, -1.76]);
+    h.box(welcome, cream, [.18, .02, .24], [x + side * .49, .93, -1.80]).rotation.y = side * .1;
+
+    const chairX = x - side * .11;
+    h.drum(welcome, ink, [.42, .057, .39], [chairX, .16, -1.21]);
+    h.drum(welcome, brass, [.047, .34, .047], [chairX, .34, -1.21]);
+    h.box(welcome, upholstery, [.42, .064, .39], [chairX, .52, -1.21]);
+    h.box(welcome, ink, [.036, .42, .049], [chairX, .65, -.99]);
+    h.box(welcome, upholstery, [.40, .32, .064], [chairX, .83, -.99]);
+  }
+
+  // Terrazzo reception floor and pendant globes
   h.box(welcome, terrazzo, [6.6, 0.04, 4.9], [0, 0.04, 0.08]);
   h.box(welcome, brass, [3.8, 0.04, 0.05], [0, 2.95, 0.35]).castShadow = false;
   for (const px of [-1.4, 0, 1.4]) {
-    h.drum(welcome, brass, [0.02, 0.42, 0.02], [px, 2.72, 0.35], );
+    h.drum(welcome, brass, [0.02, 0.42, 0.02], [px, 2.72, 0.35]);
     h.mount(welcome, h.geometries.sphere, warm, [0.19, 0.22, 0.19], [px, 2.48, 0.35]).castShadow = false;
   }
 
@@ -627,13 +726,6 @@ export function buildWelcomeLounge(welcome: THREE.Group, h: PropHelpers) {
   const screenMesh = h.mount(totem, new THREE.PlaneGeometry(0.74, 1.32), totemMat, [1, 1, 1], [0, 0.96, 0.086]);
   screenMesh.castShadow = false;
   dynamic.push(screenMesh);
-  const phone = new THREE.Group();
-  phone.position.set(-.89, 1.45, .49);
-  phone.rotation.set(-.12, .23, -.04);
-  welcome.add(phone);
-  h.box(phone, brass, [.405, .665, .07], [0, 0, 0]);
-  h.box(phone, ink, [.38, .643, .026], [0, 0, .036]);
-  h.mount(phone, new THREE.PlaneGeometry(.335, .564), totemMat, [1, 1, 1], [0, -.01, .054]).castShadow = false;
 
   let lastProfile = -1;
   function update(profileIndex: number, now: number, reduced: boolean) {

@@ -2,6 +2,7 @@ import { districtIndex } from "./district-stops";
 import { createJanpathShoppers } from "./janpath-shoppers";
 import { createJanpathStreet } from "./janpath-street";
 import {
+  buildArenaPrompt,
   buildCampusCommunity,
   buildDelhiCourtyard,
   buildLibraryScene,
@@ -507,6 +508,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     geometries: { sphere },
   };
 
+  const arenaPrompt = buildArenaPrompt(arena, propHelpers);
   buildDelhiCourtyard(immersion, propHelpers);
 
   const commons = displays[districtIndex.campus];
@@ -552,12 +554,11 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
 
   const welcome = displays[districtIndex.welcome];
   const wall = standard("#3d4549", .18, .69);
-  box(welcome, wall, [4.42, 2.63, .21], [0, 1.41, -1.24]);
-  box(welcome, brass, [4.55, .112, .27], [0, 2.76, -1.19]);
-  for (let i = 0; i < 15; i++) box(welcome, i % 3 === 0 ? brass : timber, [.061, 2.48, .09], [-2.02 + i * .287, 1.43, -1.066]);
-  box(welcome, ink, [1.70, 1.52, .064], [0, 1.90, -.979]);
-  box(welcome, brass, [1.42, 1.41, .036], [0, 1.90, -.937]);
-  box(welcome, cream, [1.31, 1.31, .029], [0, 1.90, -.906]);
+  box(welcome, wall, [2.54, 3.08, .21], [0, 1.61, -2.43]);
+  for (let i = 0; i < 13; i++) box(welcome, i % 4 === 0 ? brass : timber, [.052, 2.94, .075], [-1.17 + i * .195, 1.63, -2.296]);
+  box(welcome, ink, [1.70, 1.52, .064], [0, 2.06, -2.208]);
+  box(welcome, brass, [1.42, 1.41, .036], [0, 2.06, -2.165]);
+  box(welcome, cream, [1.31, 1.31, .029], [0, 2.06, -2.134]);
   const logoTexture = new THREE.TextureLoader().load("/media/interactup-official.png", onAssetReady, undefined, () => {
     logo.visible = false;
     onAssetReady();
@@ -565,7 +566,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   logoTexture.colorSpace = THREE.SRGBColorSpace;
   logoTexture.anisotropy = 8;
   const logo = mount(welcome, new THREE.PlaneGeometry(1.263, 1.263), new THREE.MeshBasicMaterial({ map: logoTexture, toneMapped: false }),
-    [1, 1, 1], [0, 1.90, -.885]);
+    [1, 1, 1], [0, 2.06, -2.113]);
   logo.castShadow = false; logo.receiveShadow = false;
   const desk = new THREE.Group();
   welcome.add(desk);
@@ -636,6 +637,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     welcomeLounge,
     light,
     arenaLight,
+    arenaPrompt,
     route,
     beacon,
     accents,

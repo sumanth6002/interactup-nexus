@@ -147,6 +147,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     welcomeLounge,
     light,
     arenaLight,
+    arenaPrompt,
     route,
     beacon,
     accents,
@@ -210,7 +211,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   const anchors: Record<number, [number, number, number]> = {
     [districtIndex.library]: [0.0, 0.56, 1.56],
     [districtIndex.workshop]: [0.42, 1.06, 1.02],
-    [districtIndex.arena]: [0.12, 1.91, -0.05],
+    [districtIndex.arena]: [0.12, 1.26, -0.05],
     [districtIndex.market]: [0.25, 2.07, 1.40],
     [districtIndex.immersion]: [0, 0.22, 2.08],
     [districtIndex.campus]: [0, 1.38, 0.72],
@@ -507,6 +508,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     let destShiftY = narrow
       ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.199 + frame.interior * 0.117, 0.232 + frame.interior * 0.06, labInside), 0, blend)
       : THREE.MathUtils.lerp(0.008, -0.045, blend);
+    if (narrow) destShiftY -= .046 * arenaView;
     let destFov = 39 + leg.fovBoost * arch * (1 - frame.interior) * (1 - blend);
     let destRoll = leg.rollAmp * arch * (1 - frame.interior) * (1 - blend);
 
@@ -629,7 +631,10 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     welcomeLounge.update(frame.cues[districtIndex.welcome] ?? 0, frame.now, frame.reduced);
 
     if (arenaRoom && arenaRoom.group.visible) {
+      arenaPrompt.update(frame.arena?.prompt, frame.arena?.phase);
       arenaRoom.update({ ...frame.arena, now: frame.now, reduced: frame.reduced });
+    } else {
+      arenaPrompt.update();
     }
     if (pitchRoom && pitchRoom.group.visible) {
       pitchRoom.update({ ...frame.pitch, now: frame.now, reduced: frame.reduced });
@@ -699,7 +704,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
         const location = locations[index];
         if (!anchor || !location) return null;
         const xOffset = index === districtIndex.immersion ? activeLandmark * 0.5 : anchor[0];
-        projected.set(location[0] + xOffset, location[1] + anchor[1], location[2] + anchor[2]).project(camera);
+        const yOffset = index === districtIndex.arena && labStation !== "arena" ? .98 : anchor[1];
+        projected.set(location[0] + xOffset, location[1] + yOffset, location[2] + anchor[2]).project(camera);
       }
       const x = (projected.x + 1) * 0.5;
       const y = (1 - projected.y) * 0.5;
