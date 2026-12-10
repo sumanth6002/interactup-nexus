@@ -4,13 +4,13 @@
 .district-scene canvas {display:block;opacity:0;transition:opacity 450ms ease;touch-action:pan-y pinch-zoom}
 .district-scene[data-world="ready"] canvas {opacity:1}
 .district-fallback {background:#28202a no-repeat 32% center / cover}
-[data-world="fallback"] .district-fallback {background-image:url("/media/district-market.webp")}
-[data-district-stop="1"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-arena.webp")}
-[data-district-stop="2"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-immersion.webp")}
-[data-district-stop="3"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-campus.webp")}
-[data-district-stop="4"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-workshop.webp")}
-[data-district-stop="5"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-library.webp")}
-[data-district-stop="6"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-welcome.webp")}
+[data-room-key="market"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-market.webp")}
+[data-room-key="arena"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-arena.webp")}
+[data-room-key="immersion"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-immersion.webp")}
+[data-room-key="campus"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-campus.webp")}
+[data-room-key="workshop"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-workshop.webp")}
+[data-room-key="library"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-library.webp")}
+[data-room-key="welcome"] [data-world="fallback"] .district-fallback {background-image:url("/media/district-welcome.webp")}
 [data-overview] [data-world="fallback"] .district-fallback {background-image:url("/media/district-map.webp");background-position:57% center}
 .district-vignette {pointer-events:none;background:linear-gradient(0deg,#1c141e 0%,transparent 25%,transparent 62%,#211823bb 100%),linear-gradient(90deg,#22182340,transparent 45%,#211823d9 100%)}
 .district-chapters {position:relative;pointer-events:none}

@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { createDistrictRenderer, DistrictDisplay } from "../lib/district-renderer";
+import { districtIndex } from "../lib/district-stops";
 
 type Props = {
   district: RefObject<HTMLElement | null>;
@@ -16,7 +17,7 @@ type Props = {
 };
 
 function findAction(root: HTMLElement | null, stop: number) {
-  return root?.querySelector<HTMLButtonElement>("button[data-world-control='" + stop + "']");
+  return root?.querySelector<HTMLAnchorElement | HTMLButtonElement>("[data-world-control='" + stop + "']");
 }
 
 export function DistrictCanvas({ district, display, cues, route, room, overview, onStopChange, onSelect }: Props) {
@@ -46,10 +47,11 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
     let stopped = false, lost = false, visible = true, frame = 0;
     let current = -1, homeChapter = -1, target = 0, stop = 0, overviewBlend = 0, shot = -1, sale = -1;
     let last = 0, saleAt = -6, x = 0, y = 0, targetX = 0, targetY = 0;
-    let walk = 0, targetWalk = 0, interior = 0;
+    let walk = 0, targetWalk = 0, interior = 0, landmark = 0;
     let width = 1, height = 1, top = 0;
     let lastMarker = "";
     const viewport = view.parentElement!;
+    let docked: HTMLElement | undefined;
 
     function render(time: number) {
       frame = 0;
@@ -66,18 +68,21 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
       last = seconds;
       const nextOverview = state.overview ? 1 : 0;
       const nextInterior = state.room === null ? 0 : 1;
+      const nextLandmark = [0, -2.23, 2.25][state.cues[districtIndex.immersion] ?? 0] ?? 0;
       stop += (target - stop) * speed;
       overviewBlend += (nextOverview - overviewBlend) * speed;
       interior += (nextInterior - interior) * speed;
       walk += (targetWalk - walk) * speed;
+      landmark += (nextLandmark - landmark) * speed;
       x += (targetX - x) * speed;
       y += (targetY - y) * speed;
       const age = seconds - saleAt;
-      renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, walk, interior, reduced: motion.matches });
+      const travelling = Math.abs(target - stop) > .008;
+      renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, walk, interior, landmark, travelling, reduced: motion.matches });
       const anchor = !state.overview && overviewBlend < .06 && Math.abs(stop - current) < .34
         ? renderer.projectAnchor(current) : null;
       const button = anchor ? findAction(root, current) : null;
-      const label = button && !button.disabled ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
+      const label = button && !button.matches(":disabled") ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
       const markerKey = label ? current + ":" + label : "";
       if (markerKey !== lastMarker) {
         lastMarker = markerKey;
@@ -88,9 +93,8 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
         viewport.style.setProperty("--anchor-y", (anchor.y * height).toFixed(1) + "px");
       }
       root!.parentElement!.style.setProperty("--camera-x", motion.matches ? "0" : x.toFixed(3));
-      root!.parentElement!.style.setProperty("--camera-y", motion.matches ? "0" : y.toFixed(3));
       if (!motion.matches && (Math.abs(target - stop) + Math.abs(nextOverview - overviewBlend) +
-        Math.abs(nextInterior - interior) + Math.abs(targetWalk - walk) +
+        Math.abs(nextInterior - interior) + Math.abs(targetWalk - walk) + Math.abs(nextLandmark - landmark) +
         Math.abs(targetX - x) + Math.abs(targetY - y) > .004 || (sale > 0 && age < 2.75))) enqueue();
     }
 
@@ -122,7 +126,14 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
       const next = sections[chapter + 1]?.offsetTop ?? start + height;
       const ratio = Math.max(0, (local - start) / Math.max(1, next - start));
       const previous = target;
-      target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : Math.max(0, Math.min(1, (ratio - .53) / .47)));
+      const release = .64;
+      const landing = ratio <= release || chapter === sections.length - 1 ? sections[chapter] : undefined;
+      if (landing !== docked) {
+        if (docked) delete docked.dataset.docked;
+        if (landing) landing.dataset.docked = "";
+        docked = landing;
+      }
+      target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : Math.max(0, Math.min(1, (ratio - release) / (1 - release))));
       current = chapter;
       if (chapter !== homeChapter) {
         homeChapter = chapter;

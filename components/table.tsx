@@ -1,5 +1,6 @@
 "use client";
 
+import { districtIndex } from "../lib/district-stops";
 import { useEffect, useState } from "react";
 import { Action, Field, Note } from "./primitives";
 import { saveAs } from "../lib/exports";
@@ -22,7 +23,7 @@ export function Table() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [stage, setStage] = useState<"setup" | "live" | "finished">("setup");
   const setCue = useDistrictCue();
-  useEffect(() => setCue(3, stage === "finished" ? 3 : active % 3), [stage, active, setCue]);
+  useEffect(() => setCue(districtIndex.campus, stage === "finished" ? 3 : active % 3), [stage, active, setCue]);
   const timer = useTimer(seconds);
   const candidates = participantNames(aliases);
   const currentTurn = (kind: Turn["kind"]): Turn => ({ name: names[active], seconds: seconds - timer.left, prompt, feedback, kind });
@@ -67,7 +68,7 @@ export function Table() {
   return <div className="wrap content tool-layout">
     <section className="turn-stage tone-cherry">
       <p className="mono" role="status">{timer.ended ? "Time’s up" : timer.running ? "Turn in progress" : "Pass the phone to"}</p><h2 className="turn-name" key={active} style={{ color: "inherit" }}>{names[active]}</h2><blockquote>{prompt}</blockquote><div className="timelabel">{clockText(timer.left)}</div>
-      <div className="actions"><button className="action action--butter" disabled={timer.ended} onClick={timer.running ? timer.pause : timer.start}>{timer.running ? "Pause turn" : "Start / resume turn"}</button><button className="action action--outline" onClick={() => move("Skipped")}>Skip turn</button><button className="action action--outline" data-world-control={3} onClick={() => move("Completed")}>Next participant</button></div>
+      <div className="actions"><button className="action action--butter" disabled={timer.ended} onClick={timer.running ? timer.pause : timer.start}>{timer.running ? "Pause turn" : "Start / resume turn"}</button><button className="action action--outline" onClick={() => move("Skipped")}>Skip turn</button><button className="action action--outline" data-world-control={districtIndex.campus} onClick={() => move("Completed")}>Next participant</button></div>
     </section>
     <section className="panel stack"><h2>Facilitator notes</h2>
       <Field label="Peer feedback for this turn (optional)"><textarea maxLength={600} value={feedback} onChange={(e) => setFeedback(e.target.value)} /></Field>

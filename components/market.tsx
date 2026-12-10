@@ -1,5 +1,6 @@
 "use client";
 
+import { districtIndex } from "../lib/district-stops";
 import { useEffect, useState } from "react";
 import { CashChart } from "./cash-chart";
 import { Action, Field, Note, Stat } from "./primitives";
@@ -40,7 +41,7 @@ export function Market() {
         <svg className="trade-svg" key={product.name} viewBox="0 0 220 130" role="img" aria-label={"Editorial illustration of " + product.name}>
           <circle cx="115" cy="65" r="59" fill="#ffdd85" />
           {game.product === 0 && <g fill="currentColor" transform="rotate(-12 110 65)"><rect x="62" y="10" width="92" height="109" rx="5" /><path d="M77 26v77m13-62h49m-49 13h44m-44 13h21" stroke="#c6e8fa" strokeWidth="3"/></g>}
-          {game.product === 1 && <g fill="currentColor"><path d="M95 20h36v23l18 22v49H77V65l18-22Z"/><rect x="91" y="12" width="44" height="12" rx="2"/><path d="M84 75h58v22H84z" fill="#c6e8fa"/></g>}
+          {game.product === 1 && <g fill="currentColor"><path d="M78 53h74l-13 54H91Z"/><ellipse cx="115" cy="53" rx="37" ry="9"/><ellipse cx="115" cy="52" rx="30" ry="5" fill="#b87b4f"/><path d="M102 37c-8-8 8-11 0-19m15 18c-8-8 8-11 0-19m15 20c-8-8 8-11 0-19" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"/></g>}
           {game.product === 2 && <g fill="currentColor"><path d="M64 51h100l-8 65H72z"/><path d="M93 54v-15a21 21 0 0 1 42 0v15" fill="none" stroke="currentColor" strokeWidth="6"/><path d="m114 62 19 21-19 21-19-21z" fill="#c6e8fa"/></g>}
         </svg>
         <Note>Supplier price: {unitCost(game)} credits each. You can buy several products, then offer one per round.</Note>
@@ -52,7 +53,7 @@ export function Market() {
         </form>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (validPrice) sell(); }}>
           <Field label="Selling price (credits)"><input type="number" min={1} max={100} step={1} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
-          <button className="action action--primary" data-world-control={0} disabled={!validPrice}>Run trading round</button>
+          <button className="action action--primary" data-world-control={districtIndex.market} disabled={!validPrice}>Run trading round</button>
         </form>
       </>}
       {done && <><p>Cash result is revenue less all spending, including unsold inventory. Your leftover stock had a purchase cost of {Math.round(game.basis.reduce((sum, n) => sum + n, 0))} credits. High margins help only when enough customers buy.</p><p>Your results are saved in Growth Passport.</p><button className="action action--primary" onClick={() => { setGame(newMarket()); setSold(null); setStatus(""); }}>Replay market</button><Action href="/immersion/" kind="outline">Explore the real immersion</Action></>}

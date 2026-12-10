@@ -1,25 +1,36 @@
-export const districtStops = [
-  { id: "district-market", label: "Market", name: "Janpath Market" },
-  { id: "district-arena", label: "Arena", name: "Speaking Arena" },
-  { id: "district-immersion", label: "Immersion", name: "Delhi Immersion" },
-  { id: "district-campus", label: "Campus", name: "Campus Commons" },
-  { id: "district-workshop", label: "Workshop", name: "Project Workshop" },
-  { id: "district-library", label: "Library", name: "Programme Library" },
-  { id: "district-welcome", label: "Welcome", name: "Welcome Desk" },
+const rooms = {
+  library: { id: "district-library", label: "Library", name: "Programme Library", open: "/programmes/" },
+  workshop: { id: "district-workshop", label: "Workshop", name: "Project Workshop", open: "/experiences/" },
+  arena: { id: "district-arena", label: "Arena", name: "Speaking Arena", open: "/experiences/speak/" },
+  market: { id: "district-market", label: "Market", name: "Janpath Market", open: "/experiences/market/" },
+  immersion: { id: "district-immersion", label: "Immersion", name: "Delhi Immersion", open: "/immersion/" },
+  campus: { id: "district-campus", label: "Campus", name: "Campus Commons", open: "/community/" },
+  welcome: { id: "district-welcome", label: "Welcome", name: "Welcome Desk", open: "/join/" },
+} as const;
+
+type Room = keyof typeof rooms;
+const order = ["library", "workshop", "arena", "market", "immersion", "campus", "welcome"] as const;
+export const districtStops = order.map((key) => ({ key, ...rooms[key] }));
+export const districtIndex = Object.fromEntries(order.map((key, index) => [key, index])) as Record<Room, number>;
+
+export const districtGuides = [
+  ["Programmes", rooms.library.open],
+  ["Experience Lab", rooms.workshop.open],
+  ["Delhi Immersion", rooms.immersion.open],
+  ["Community", rooms.campus.open],
 ] as const;
 
-const routes = [
-  ["experiences/market"],
-  ["experiences/speak"],
-  ["immersion", "institutions"],
-  ["community"],
-  ["experiences", "live-projects"],
-  ["programmes", "pathways"],
-  ["about", "join", "passport", "privacy", "offline"],
+const routes: [Room, string[]][] = [
+  ["arena", ["experiences/speak"]],
+  ["market", ["experiences/market"]],
+  ["library", ["programmes", "pathways"]],
+  ["workshop", ["experiences", "live-projects"]],
+  ["immersion", ["immersion", "institutions"]],
+  ["campus", ["community"]],
 ];
 
 export function districtRoom(pathname: string) {
   const path = pathname.replace(/^\/|\/$/g, "");
-  const room = routes.findIndex((entries) => entries.some((entry) => path === entry || path.startsWith(entry + "/")));
-  return room < 0 ? districtStops.length - 1 : room;
+  const room = routes.find(([, entries]) => entries.some((entry) => path === entry || path.startsWith(entry + "/")));
+  return districtIndex[room?.[0] ?? "welcome"];
 }

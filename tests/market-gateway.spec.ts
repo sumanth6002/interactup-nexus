@@ -5,9 +5,9 @@ test("the homepage market fits and completes a three-round run on touch screens"
     const context = await browser.newContext({ baseURL, viewport, isMobile: true, hasTouch: true, serviceWorkers: "block" });
     try {
       const page = await context.newPage();
-      await page.goto("/");
+      await page.goto("/#district-market");
       const market = page.locator(".market-ticket-ui");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Run the market.");
+      await expect(page.getByRole("heading", { name: "Run the market." })).toBeInViewport();
       await expect(market.locator("[data-market-cash]")).toHaveText("360 cr");
       await page.evaluate(() => document.fonts.ready);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
@@ -16,13 +16,14 @@ test("the homepage market fits and completes a three-round run on touch screens"
       const dock = await page.locator(".district-dock").boundingBox();
       expect(box?.y).toBeGreaterThan(0);
       expect(box!.y + box!.height).toBeLessThan(dock!.y);
+      const stationScroll = await page.evaluate(() => scrollY);
       await market.getByRole("button", { name: /Street sign/ }).tap();
       await expect(sell).toContainText("124 cr setup");
       await market.getByRole("slider").fill("23");
       await sell.tap();
       await expect(market.getByRole("status")).toContainText("8 of 8 sold.");
       await expect(market.locator("[data-market-cash]")).toHaveText("420 cr");
-      expect(await page.evaluate(() => scrollY)).toBe(0);
+      expect(await page.evaluate(() => scrollY)).toBe(stationScroll);
 
       for (const [buyer, stock, price] of [["Commuters", "Chai", "38"], ["Design shoppers", "Printed totes", "50"]]) {
         await market.getByRole("button", { name: "Next round" }).tap();
@@ -69,17 +70,17 @@ test("the WebGL district redraws on mobile scroll and stays mounted entering a r
     const openingFrames = await frames();
 
     await page.locator("#district-arena").evaluate((section) => section.scrollIntoView({ behavior: "instant" }));
-    await expect(district).toHaveAttribute("data-district-stop", "1");
+    await expect(district).toHaveAttribute("data-room-key", "arena");
     await expect.poll(frames).toBeGreaterThan(openingFrames + 2);
     const dock = page.getByRole("navigation", { name: "District stops" });
     await expect(dock.getByRole("link", { name: "Arena" })).toHaveAttribute("aria-current", "location");
     await page.getByRole("button", { name: "District map" }).tap();
     await expect(page.getByRole("heading", { name: "Pick a stop." })).toBeVisible();
     await dock.getByRole("link", { name: "Immersion" }).tap();
-    await expect(district).toHaveAttribute("data-district-stop", "2");
+    await expect(district).toHaveAttribute("data-room-key", "immersion");
     await expect(page.getByRole("link", { name: "Build a cohort itinerary" })).toBeInViewport();
     await dock.getByRole("link", { name: "Campus" }).tap();
-    await expect(district).toHaveAttribute("data-district-stop", "3");
+    await expect(district).toHaveAttribute("data-room-key", "campus");
     await page.getByRole("link", { name: "Host a discussion", exact: true }).tap();
     await expect(page).toHaveURL(/community\/table\/$/);
     await expect(district).toHaveAttribute("data-room", "Campus Commons");
@@ -103,7 +104,7 @@ test("district navigation stays usable with reduced motion and without WebGL", a
   await page.goto("/#district-immersion");
   const scene = page.locator(".district-scene");
   await expect(scene).toHaveAttribute("data-world", "fallback");
-  await expect(page.locator(".district-site")).toHaveAttribute("data-district-stop", "2");
+  await expect(page.locator(".district-site")).toHaveAttribute("data-room-key", "immersion");
   await expect(page.getByRole("link", { name: "Build a cohort itinerary" })).toBeInViewport();
   const market = page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Market" });
   await market.focus();

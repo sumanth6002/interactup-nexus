@@ -2,7 +2,7 @@
 
 A competition concept for the InteractUp Nexus National Hackathon. The entire site runs inside an explorable 3D district. Scroll through seven stops or use the map to jump to one. Programmes, practice, cohort planning and campus tools open as workspaces inside the same district and keep their own shareable links.
 
-![Janpath Market entrance and playable stall](docs/images/home-desktop.webp)
+![Programme Library, the first stop on the district route](docs/images/home-desktop.webp)
 
 [District map](docs/images/district-map.webp) · [Mobile entrance](docs/images/home-mobile.webp) · [Experience Lab](docs/images/experience-lab.webp) · [Institution Studio](docs/images/institution-studio.webp)
 

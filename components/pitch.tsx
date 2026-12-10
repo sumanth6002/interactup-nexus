@@ -1,5 +1,6 @@
 "use client";
 
+import { districtIndex } from "../lib/district-stops";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Field, Note, Ribbon } from "./primitives";
 import { saveAs } from "../lib/exports";
@@ -25,7 +26,7 @@ export function Pitch() {
   const [draft, setDraft] = useLocal("pitch", initial, validPitch);
   const [slide, setSlide] = useState(0);
   const setCue = useDistrictCue();
-  useEffect(() => setCue(4, slide % 3), [slide, setCue]);
+  useEffect(() => setCue(districtIndex.workshop, slide % 3), [slide, setCue]);
   const [duration, setDuration] = useState(120);
   const [fullscreen, setFullscreen] = useState(false);
   const [message, setMessage] = useState("");
@@ -81,7 +82,7 @@ export function Pitch() {
     <div className="stack">
       <section ref={stage} tabIndex={-1} className={fullscreen ? "teleprompter is-presenting" : "teleprompter"} aria-label="Presentation preview">
         <div className="mono">PITCH BEAT {slide + 1} / {fields.length}</div><h2>{label}</h2><blockquote>{draft[key] || prompt}</blockquote><Ribbon fine />
-        <div className="actions"><button className="action action--outline" onClick={() => setSlide((slide + fields.length - 1) % fields.length)}>Previous beat</button><button className="action action--butter" data-world-control={fullscreen ? undefined : 4} onClick={() => setSlide((slide + 1) % fields.length)}>Next beat</button>
+        <div className="actions"><button className="action action--outline" onClick={() => setSlide((slide + fields.length - 1) % fields.length)}>Previous beat</button><button className="action action--butter" data-world-control={fullscreen ? undefined : districtIndex.workshop} onClick={() => setSlide((slide + 1) % fields.length)}>Next beat</button>
           {fullscreen ? <button className="action action--outline" onClick={exit}>Exit presentation</button> : <button className="action action--outline" ref={trigger} onClick={open}>Full-screen presentation</button>}</div>
       </section>
       <section className="panel stack"><h3>Rehearse against the clock</h3><div className="timelabel">{clockText(timer.left)}</div><p role="status">{timer.ended ? "Rehearsal time complete." : timer.running ? "Rehearsal running." : "Ready when you are."}</p>

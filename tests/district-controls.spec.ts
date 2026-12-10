@@ -18,7 +18,7 @@ test("the starting scene uses a sharp standby graphic without a fallback image",
   }
 });
 
-test("model actions run the speaking drill and change a full studio", async ({ baseURL }) => {
+test("the microphone opens the full arena and the workbench changes a composition", async ({ baseURL }) => {
   test.setTimeout(100_000);
   const browser = await chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
@@ -27,13 +27,13 @@ test("model actions run the speaking drill and change a full studio", async ({ b
   try {
     const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", serviceWorkers: "block" });
     await page.goto("/#district-arena");
-    const arena = page.locator("#district-arena");
-    const start = page.getByRole("button", { name: "On model: Start 30-second drill" });
+    const start = page.getByRole("button", { name: "On model: Open Speaking Arena" });
     await expect(page.locator(".district-scene")).toHaveAttribute("data-world", "ready", { timeout: 25_000 });
+    const canvas = await page.locator(".district-scene canvas").elementHandle();
     await start.click();
-    await expect(arena.getByRole("button", { name: "Finish and save" })).toBeEnabled();
-    await page.getByRole("button", { name: "On model: Finish and save" }).click();
-    await expect(arena.getByText("Drill saved to Growth Passport.")).toBeVisible();
+    await expect(page).toHaveURL(/experiences\/speak\/$/);
+    await expect(page.getByRole("button", { name: "Enable mic & start" })).toBeEnabled();
+    expect(await canvas?.evaluate((element) => element === document.querySelector(".district-scene canvas"))).toBe(true);
 
     await page.goto("/experiences/admack/");
     await page.getByRole("button", { name: "On model: Try next composition" }).click();
@@ -50,12 +50,12 @@ test("the mobile rooms plan a route, run a circle, preview a brief and save a pr
     await page.goto("/#district-immersion");
     const route = page.getByRole("navigation", { name: "District stops" });
     const delhi = page.locator("#district-immersion");
-    await delhi.getByRole("button", { name: "Visit next landmark" }).tap();
+    await delhi.getByRole("button", { name: "View next landmark" }).tap();
     await expect(delhi.getByRole("button", { name: "Connaught Place" })).toHaveAttribute("aria-pressed", "true");
     await delhi.getByLabel("Students").fill("40");
     await delhi.getByLabel("Days").selectOption("3");
     await expect(delhi.getByText("₹3,60,000")).toBeVisible();
-    await expect(delhi.getByRole("link", { name: "Use this estimate in the studio" })).toHaveAttribute("href", "/institutions/?cohort=40&days=3");
+    await expect(delhi.getByRole("link", { name: "Build a cohort itinerary" })).toHaveAttribute("href", "/institutions/?cohort=40&days=3");
 
     await route.getByRole("link", { name: "Campus" }).tap();
     const campus = page.locator("#district-campus");

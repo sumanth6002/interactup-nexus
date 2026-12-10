@@ -3,10 +3,10 @@
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Map, X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { official } from "../data/official";
 import type { DistrictDisplay } from "../lib/district-renderer";
-import { districtRoom, districtStops } from "../lib/district-stops";
+import { districtGuides, districtIndex, districtRoom, districtStops } from "../lib/district-stops";
 import { DistrictCanvas } from "./district-canvas";
 
 const marketDisplay = createContext<(display: DistrictDisplay) => void>(() => {});
@@ -20,10 +20,12 @@ export function useDistrictCue() {
   return useContext(roomDisplay);
 }
 
-const guides = [
-  ["Programmes", "/programmes/"], ["Experience Lab", "/experiences/"],
-  ["Delhi Immersion", "/immersion/"], ["Community", "/community/"],
-];
+function districtLink(element: EventTarget | null) {
+  const anchor = element instanceof Element ? element.closest("a[href]") : null;
+  if (!(anchor instanceof HTMLAnchorElement) || anchor.target || anchor.hasAttribute("download")) return null;
+  const target = new URL(anchor.href);
+  return target.origin === location.origin && !target.pathname.startsWith("//") && /^\/(?:[\w-]+\/)*$/.test(target.pathname) ? target : null;
+}
 
 function scrollToStop(index: number, focus: boolean) {
   const id = districtStops[index].id;
@@ -39,6 +41,8 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const mapToggle = useRef<HTMLButtonElement>(null);
   const pendingStop = useRef<number | null>(null);
   const pendingPage = useRef<string | null>(null);
+  const warmed = useRef(new Set<string>());
+  const [navigating, startNavigation] = useTransition();
   const [mapPage, setMapPage] = useState<string | null>(null);
   const [homeStop, setHomeStop] = useState(0);
   const [display, setDisplay] = useState<DistrictDisplay>({ good: 0, round: 0, sold: null });
@@ -50,7 +54,34 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const room = home ? null : districtRoom(pathname);
   const stop = room ?? homeStop;
   const overview = mapPage === pathname;
-  const locationName = districtStops[stop].name;
+  const station = districtStops[stop];
+  const locationName = station.name;
+
+  const prefetch = useCallback((href: string) => {
+    const network = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!navigator.onLine || network?.saveData || network?.effectiveType === "2g" ||
+      network?.effectiveType === "slow-2g" || warmed.current.has(href)) return;
+    warmed.current.add(href);
+    router.prefetch(href, { onInvalidate: () => warmed.current.delete(href) });
+  }, [router]);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      if (home) prefetch(station.open);
+      else prefetch("/");
+    }, 450);
+    return () => window.clearTimeout(id);
+  }, [home, station.open, prefetch]);
+
+  useEffect(() => {
+    let offset = 0;
+    const links = districtGuides.map(([, href]) => href);
+    const id = window.setInterval(() => {
+      prefetch(links[offset++]);
+      if (offset >= links.length) window.clearInterval(id);
+    }, 850);
+    return () => window.clearInterval(id);
+  }, [prefetch]);
 
   useEffect(() => {
     if (!home || pendingStop.current === null) return;
@@ -101,26 +132,34 @@ export function DistrictSite({ children }: { children: ReactNode }) {
         return;
       }
       pendingStop.current = index;
-      router.push("/" + hash, { scroll: false });
+      startNavigation(() => router.push("/" + hash, { scroll: false }));
     }
   }
 
   function followLink(event: MouseEvent<HTMLDivElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
-    if (!(anchor instanceof HTMLAnchorElement) || anchor.target || anchor.hasAttribute("download") || !navigator.onLine) return;
-    const target = new URL(anchor.href);
-    if (target.origin !== location.origin || target.pathname.startsWith("//") || !/^\/(?:[\w-]+\/)*$/.test(target.pathname)) return;
+    if (!navigator.onLine) return;
+    const target = districtLink(event.target);
+    if (!target) return;
     if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
     event.preventDefault();
     setMapPage(null);
     if (target.pathname !== location.pathname) pendingPage.current = target.pathname;
-    router.push(target.pathname + target.search + target.hash, { scroll: false });
+    startNavigation(() => router.push(target.pathname + target.search + target.hash, { scroll: false }));
+  }
+
+  function prepareLink(element: EventTarget | null) {
+    const target = districtLink(element);
+    if (target && (target.pathname !== location.pathname || target.search !== location.search)) {
+      prefetch(target.pathname + target.search);
+    }
   }
 
   return <marketDisplay.Provider value={setDisplay}><roomDisplay.Provider value={showCue}>
     <div className="district-site" data-district-stop={stop} data-overview={overview || undefined}
-      data-interior={!home || undefined} data-room={locationName} onClick={followLink}>
+      data-interior={!home || undefined} data-room={locationName} data-room-key={station.key} data-navigating={navigating || undefined}
+      onClick={followLink} onPointerOver={(event) => prepareLink(event.target)} onPointerDown={(event) => prepareLink(event.target)}
+      onFocus={(event) => prepareLink(event.target)}>
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="district-viewport">
         <DistrictCanvas district={main} display={display} cues={cues} route={pathname} room={room}
@@ -142,7 +181,9 @@ export function DistrictSite({ children }: { children: ReactNode }) {
             <span>Interact<span className="brand-up">Up</span></span>
           </a>
           <nav className="world-guides" aria-label="Main">
-            {guides.map(([name, href]) => <a href={href} key={href}
+            {districtGuides.map(([name, href], index) => <a href={href} key={href}
+              data-room-active={home && (index === 1 ? stop >= districtIndex.workshop && stop <= districtIndex.market :
+                station.open === href) || undefined}
               aria-current={pathname.startsWith(href) ? "page" : undefined}>{name}</a>)}
           </nav>
           <div className="world-header-actions">
@@ -152,6 +193,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
             <a className="nav-join" href="/join/">Join InteractUp <ArrowUpRight size={15} aria-hidden /></a>
           </div>
         </div>
+        <div className="world-navigation-progress" aria-hidden="true" />
       </header>
       <main ref={main} id="main" tabIndex={-1} inert={overview}>
         {home ? children : <div key={pathname} className="world-workspace">

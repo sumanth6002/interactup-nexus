@@ -5,7 +5,10 @@ test("all seven stops remain inside the same world through the end of the homepa
   await page.goto("/");
   const world = page.locator(".district-site");
   const route = page.getByRole("navigation", { name: "District stops" });
-  const stops = ["Market", "Arena", "Immersion", "Campus", "Workshop", "Library", "Welcome"];
+  const stops = ["Library", "Workshop", "Arena", "Market", "Immersion", "Campus", "Welcome"];
+  await expect(route.getByRole("link")).toHaveText(stops.map((name, i) => "0" + (i + 1) + name));
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link"))
+    .toHaveText(["Programmes", "Experience Lab", "Delhi Immersion", "Community"]);
   for (const [i, stop] of stops.entries()) {
     await route.getByRole("link", { name: stop, exact: true }).click();
     await expect(world).toHaveAttribute("data-district-stop", String(i));
@@ -14,6 +17,19 @@ test("all seven stops remain inside the same world through the end of the homepa
   await expect(world).toHaveAttribute("data-district-stop", "6");
   await expect(page.getByRole("heading", { name: "Make your move." })).toBeInViewport();
   await expect(page.locator(".district-viewport canvas")).toBeVisible();
+});
+
+test("the station title holds its position while the camera is parked", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const library = page.locator("#district-library");
+  const title = library.getByRole("heading", { level: 1 });
+  await expect(library).toHaveAttribute("data-docked", "");
+  const top = (await title.boundingBox())!.y;
+  await page.mouse.wheel(0, 330);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(160);
+  await expect(library).toHaveAttribute("data-docked", "");
+  expect(Math.abs((await title.boundingBox())!.y - top)).toBeLessThan(3);
 });
 
 test("touch swipes travel forward and reverse through the world", async ({ browser, baseURL }) => {

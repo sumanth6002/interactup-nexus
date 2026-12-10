@@ -1,5 +1,6 @@
 "use client";
 
+import { districtIndex } from "../lib/district-stops";
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { Action, Field, Note, Stat, Ribbon } from "./primitives";
@@ -46,7 +47,7 @@ export function Speaking() {
   const [language, setLanguage] = useState("");
   const [phase, setPhase] = useState<Phase>("Setup");
   useEffect(() => {
-    setCue(1, phase === "Speaking" || phase === "Countdown" ? 1 : phase === "Finished" ? 2 : 0);
+    setCue(districtIndex.arena, phase === "Speaking" || phase === "Countdown" ? 1 : phase === "Finished" ? 2 : 0);
   }, [phase, setCue]);
   const [left, setLeft] = useState(30);
   const [count, setCount] = useState(0);
@@ -306,7 +307,7 @@ export function Speaking() {
       </fieldset>
       <Note>Audio levels are processed locally. Speech recognition, if enabled, may use an external browser service and can miss words. Raw recordings are never saved.</Note>
       <div className="actions">
-        {phase === "Setup" && <><button className="action action--primary" disabled={waiting} onClick={() => start(true)}><Mic size={16} aria-hidden />Enable mic &amp; start</button><button className="action action--outline" data-world-control={1} disabled={waiting} onClick={() => start(false)}><MicOff size={16} aria-hidden />Use timer only</button></>}
+        {phase === "Setup" && <><button className="action action--primary" disabled={waiting} onClick={() => start(true)}><Mic size={16} aria-hidden />Enable mic &amp; start</button><button className="action action--outline" data-world-control={districtIndex.arena} disabled={waiting} onClick={() => start(false)}><MicOff size={16} aria-hidden />Use timer only</button></>}
         {phase === "Finished" && <button className="action action--primary" onClick={resetPractice}>Practise again</button>}
       </div>
       <p role="status" className="note">{waiting ? "Waiting for microphone permission…" : status}</p>
@@ -331,7 +332,7 @@ export function Speaking() {
         {(phase === "Speaking" || phase === "Paused" || phase === "Countdown") && <div className="actions">
           {phase === "Speaking" && <button className="action action--outline" onClick={pause}>Pause</button>}
           {phase === "Paused" && <button className="action action--butter" onClick={startSpeaking}>Resume</button>}
-          {(phase === "Speaking" || phase === "Paused") && <button className="action action--outline" data-world-control={1} onClick={finish}>Finish session</button>}
+          {(phase === "Speaking" || phase === "Paused") && <button className="action action--outline" data-world-control={districtIndex.arena} onClick={finish}>Finish session</button>}
           {phase === "Countdown" && <button className="action action--outline" onClick={resetPractice}>Cancel countdown</button>}
         </div>}
       </section>

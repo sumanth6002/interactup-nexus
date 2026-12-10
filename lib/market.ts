@@ -1,6 +1,6 @@
 export const products = [
   { name: "Grid notebooks", cost: 14, appeal: [24, 34, 31], discount: 2 },
-  { name: "Chai concentrate", cost: 19, appeal: [36, 42, 37], discount: 3 },
+  { name: "Masala chai", cost: 19, appeal: [36, 42, 37], discount: 3 },
   { name: "Block-print totes", cost: 25, appeal: [33, 47, 58], discount: 4 },
 ] as const;
 export const segments = ["Students", "Office commuters", "Design shoppers"] as const;

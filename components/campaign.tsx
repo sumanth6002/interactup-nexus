@@ -1,5 +1,6 @@
 "use client";
 
+import { districtIndex } from "../lib/district-stops";
 import { useEffect, useRef, useState } from "react";
 import { Field, Note } from "./primitives";
 import { canvasImage, wrapText } from "../lib/exports";
@@ -59,7 +60,7 @@ export function Campaign() {
   const [draft, setDraft] = useLocal("campaign", initial, guard);
   const setCue = useDistrictCue();
   const composition = Math.max(0, layouts.indexOf(draft.layout));
-  useEffect(() => setCue(4, composition), [composition, setCue]);
+  useEffect(() => setCue(districtIndex.workshop, composition), [composition, setCue]);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -83,7 +84,7 @@ export function Campaign() {
       <div className="two"><Field label="Palette"><select value={draft.palette} onChange={(e) => update("palette", e.target.value)}>{Object.keys(palettes).map((name) => <option key={name}>{name}</option>)}</select></Field>
       <Field label="Typography"><select value={draft.type} onChange={(e) => update("type", e.target.value)}>{Object.keys(fonts).map((name) => <option key={name}>{name}</option>)}</select></Field></div>
       <Field label="Composition"><select value={draft.layout} onChange={(e) => update("layout", e.target.value)}>{layouts.map((name) => <option key={name}>{name}</option>)}</select></Field>
-      <button className="action action--outline" type="button" data-world-control={4} onClick={() => update("layout", layouts[(composition + 1) % layouts.length])}>Try next composition</button>
+      <button className="action action--outline" type="button" data-world-control={districtIndex.workshop} onClick={() => update("layout", layouts[(composition + 1) % layouts.length])}>Try next composition</button>
       <Field label="Campaign rationale"><textarea maxLength={1000} value={draft.rationale} onChange={(e) => update("rationale", e.target.value)} /></Field>
       <div className="actions"><button className="action action--primary" onClick={() => { record(); setMessage("Campaign added to your Passport."); }}>Add to Passport</button><button className="action action--outline" onClick={() => { setDraft(initial); setMessage("Campaign reset to the starting brief."); }}>Reset draft</button></div>
       <p role="status">{message}</p>

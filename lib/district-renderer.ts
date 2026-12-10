@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import { createDistrictModels, locations } from "./district-models";
+import { districtIndex } from "./district-stops";
 
 export type DistrictDisplay = { round: number; good: number; sold: number | null; stock?: number };
 type Frame = DistrictDisplay & {
-  stop: number; x: number; y: number; age: number; overview: number; reduced: boolean; interior: number; walk: number;
+  stop: number; x: number; y: number; age: number; overview: number; reduced: boolean; interior: number; walk: number; landmark: number;
+  travelling: boolean;
   cues: Readonly<Record<number, number>>;
 };
 
@@ -68,9 +70,17 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
   const position = new THREE.Vector3();
   const desired = new THREE.Vector3();
   const projected = new THREE.Vector3();
-  const anchors = [[.8, 1.48, 1.44], [.12, 1.91, -.05], [.45, .55, 1.76], [.12, 1.12, .28],
-    [.62, 1.30, .60], [-.12, 1.03, 1.21], [.30, 1.24, .64]];
+  const anchors: Record<number, [number, number, number]> = {
+    [districtIndex.library]: [-.12, 1.03, 1.21],
+    [districtIndex.workshop]: [.62, 1.30, .60],
+    [districtIndex.arena]: [.12, 1.91, -.05],
+    [districtIndex.market]: [.8, 1.48, 1.44],
+    [districtIndex.immersion]: [0, .59, 1.42],
+    [districtIndex.campus]: [.12, 1.12, .28],
+    [districtIndex.welcome]: [.30, 1.24, .64],
+  };
   let narrow = false, width = 1, height = 1;
+  let activeLandmark = 0;
   let shadowGood = -1, shadowSold: number | null = null;
   let shadowStock: number | undefined, shadowCues: Frame["cues"] | undefined;
   const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
@@ -90,9 +100,13 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     const side = Math.cos(stop * Math.PI) * 3.1 + frame.interior * (1.95 - frame.walk * 2);
     const centerX = THREE.MathUtils.lerp(x, nextX, t);
     const centerZ = THREE.MathUtils.lerp(z, nextZ, t);
-    look.set(centerX, 1.18 + frame.walk * .36, centerZ);
-    const distance = (narrow ? 17.25 : 11.5) + frame.interior * ((narrow ? 1.4 : 2.95) - frame.walk * 2.95);
-    position.set(centerX + side + frame.x * .62, 5.45 + frame.y * .45 + frame.interior * (1.35 - frame.walk * 1.64), centerZ + distance);
+    const delhi = 1 - THREE.MathUtils.smoothstep(Math.abs(stop - districtIndex.immersion), 0, .65);
+    activeLandmark = frame.landmark;
+    const pan = frame.landmark * delhi * .60;
+    look.set(centerX + pan, 1.18 + frame.walk * .36 + delhi * .25, centerZ);
+    const distance = (narrow ? 17.25 : 11.5) + frame.interior * ((narrow ? 1.4 : 2.95) - frame.walk * 2.95) +
+      delhi * (narrow ? 2.15 : 1.2);
+    position.set(centerX + side + frame.x * .62 + pan, 5.45 + frame.y * .45 + frame.interior * (1.35 - frame.walk * 1.64), centerZ + distance);
     aim.set(-4.6, 0, -16);
     desired.set(narrow ? 6 : 30, narrow ? 37 : 29, narrow ? 51 : 25);
     const blend = frame.overview;
@@ -104,8 +118,11 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     camera.position.copy(position);
     camera.lookAt(look);
     fog.density = THREE.MathUtils.lerp(.027, .012, blend);
-    route.getPoint(stop / (locations.length - 1), beacon.position);
-    beacon.position.y += .115;
+    beacon.visible = frame.travelling && !frame.reduced && blend < .075 && Math.abs(stop - Math.round(stop)) > .09;
+    if (beacon.visible) {
+      route.getPoint(stop / (locations.length - 1), beacon.position);
+      beacon.position.y += .115;
+    }
 
     const age = frame.reduced ? 4 : frame.age;
     for (let product = 0; product < goods.length; product++) {
@@ -151,7 +168,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
       const anchor = anchors[index];
       const location = locations[index];
       if (!anchor || !location) return null;
-      projected.set(location[0] + anchor[0], location[1] + anchor[1], location[2] + anchor[2]).project(camera);
+      const xOffset = index === districtIndex.immersion ? activeLandmark : anchor[0];
+      projected.set(location[0] + xOffset, location[1] + anchor[1], location[2] + anchor[2]).project(camera);
       const x = (projected.x + 1) * .5;
       const y = (1 - projected.y) * .5;
       return projected.z < 1 && x > .08 && x < .88 && y > .14 && y < .85 ? { x, y } : null;
