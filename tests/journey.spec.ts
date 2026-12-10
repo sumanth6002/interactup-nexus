@@ -26,8 +26,9 @@ test("the station title holds its position while the camera is parked", async ({
   const title = library.getByRole("heading", { level: 1 });
   await expect(library).toHaveAttribute("data-docked", "");
   const top = (await title.boundingBox())!.y;
+  const origin = await page.evaluate(() => scrollY);
   await page.mouse.wheel(0, 330);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(160);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(origin + 45);
   await expect(library).toHaveAttribute("data-docked", "");
   expect(Math.abs((await title.boundingBox())!.y - top)).toBeLessThan(3);
 });

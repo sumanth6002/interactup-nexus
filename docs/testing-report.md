@@ -1,5 +1,9 @@
 # Testing report
 
+## Station order and Delhi landmarks
+
+The static production build and all nine unit tests passed. The route and layout checks verified 34 direct routes, six desktop and mobile widths, and accessibility across 11 route states. Tests covered the new station order, the title staying pinned during native scrolling, the microphone opening the full Speaking Arena, touch swipes in both directions, and a complete market run. Six focused scenarios passed on the Vercel deployment across the initial run and the title check with the browser’s actual snap distance. A separate network check confirmed the Programmes route was fetched before its navigation link was clicked. [Live district](https://interactup-nexus-two.vercel.app/)
+
 ## Model detailing and interactive room controls
 
 The production build and nine unit tests passed. All 28 browser scenarios passed across the local suite, targeted reruns and live verification. The live checks covered the image-free startup, controls anchored to models, the speaking drill, campaign composition changes, mobile room activities, the full Market Challenge, and navigation with reduced motion and WebGL disabled. Chrome emulated the phone viewports. The accessibility scan passed across 11 routes. The speaking test also verified the local meter with a synthetic microphone. [Live district](https://interactup-nexus-two.vercel.app/)
