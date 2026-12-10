@@ -48,6 +48,10 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const pendingStop = useRef<number | null>(null);
   const pendingPage = useRef<string | null>(null);
   const cameraNavigation = useRef<CameraNavigation>({ jump: 0, flyTo: null });
+  const refreshCamera = useRef<() => void>(undefined);
+  const bindCameraRefresh = useCallback((refresh: (() => void) | undefined) => {
+    refreshCamera.current = refresh;
+  }, []);
   const warmed = useRef(new Set<string>());
   const [navigating, startNavigation] = useTransition();
   const [mapPage, setMapPage] = useState<string | null>(null);
@@ -98,6 +102,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     if (index < 0) return;
     cameraNavigation.current.jump++;
     scrollToStop(index, focus);
+    refreshCamera.current?.();
   }, [home]);
 
   useEffect(() => {
@@ -137,6 +142,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
       cameraNavigation.current.jump++;
       if (location.hash !== hash) history.pushState(null, "", hash);
       scrollToStop(index, focus);
+      refreshCamera.current?.();
     } else {
       if (!navigator.onLine) {
         // The offline worker serves cached HTML for document navigations.
@@ -177,7 +183,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="district-viewport">
         <DistrictCanvas district={main} navigation={cameraNavigation} display={display} cues={cues} route={pathname} room={room}
-          overview={overview} onStopChange={setHomeStop} onSelect={selectStop} />
+          overview={overview} onStopChange={setHomeStop} onSelect={selectStop} bindRefresh={bindCameraRefresh} />
         {overview && <div className="district-overview wrap">
           <div className="district-overview-heading"><p className="district-kicker">InteractUp District</p><h2>Pick a <em>stop.</em></h2>
             <p>Choose a landmark or use the route below.</p></div>

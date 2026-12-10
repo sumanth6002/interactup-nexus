@@ -16,13 +16,14 @@ type Props = {
   overview: boolean;
   onStopChange: (stop: number) => void;
   onSelect: (stop: number) => void;
+  bindRefresh: (refresh: (() => void) | undefined) => void;
 };
 
 function findAction(root: HTMLElement | null, stop: number) {
   return root?.querySelector<HTMLAnchorElement | HTMLButtonElement>("[data-world-control='" + stop + "']");
 }
 
-export function DistrictCanvas({ district, navigation, display, cues, route, room, overview, onStopChange, onSelect }: Props) {
+export function DistrictCanvas({ district, navigation, display, cues, route, room, overview, onStopChange, onSelect, bindRefresh }: Props) {
   const [world, setWorld] = useState<"loading" | "ready" | "fallback">("loading");
   const [marker, setMarker] = useState<{ stop: number; label: string } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -168,6 +169,11 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
 
     function scroll() { readPosition(); }
 
+    function refresh() {
+      readPosition();
+      enqueue();
+    }
+
     function restoreView() {
       navigation.current.flyTo = null;
       snapCamera = true;
@@ -175,8 +181,7 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       if (read().room === null && section?.classList.contains("district-chapter")) {
         section.scrollIntoView({ behavior: "instant" });
       }
-      readPosition();
-      enqueue();
+      refresh();
     }
 
     function resize() {
@@ -250,6 +255,7 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
     canvas.addEventListener("webglcontextlost", fallback);
     motion.addEventListener("change", updateMotion);
     redraw.current = enqueue;
+    bindRefresh(refresh);
     readPosition();
     void import("../lib/district-renderer").then(({ createDistrictRenderer }) => {
       if (stopped || lost) return;
@@ -281,8 +287,9 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       canvas.removeEventListener("webglcontextlost", fallback);
       motion.removeEventListener("change", updateMotion);
       redraw.current = undefined;
+      bindRefresh(undefined);
     };
-  }, [district, navigation]);
+  }, [bindRefresh, district, navigation]);
 
   return <div ref={surface} className="district-scene" data-world={world}>
     <div className="district-standby" aria-hidden="true"><span /></div>
