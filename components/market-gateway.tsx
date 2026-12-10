@@ -6,7 +6,7 @@ import { activity } from "../lib/local";
 import { boothCost, marketDays, marketGoal, marketGoods, marketOpeningCash, marketPitches, marketStock,
   settleBooth, type MarketChoice, type MarketReceipt } from "../lib/district-market";
 import { districtIndex, districtStops } from "../lib/district-stops";
-import { useDistrictDisplay } from "./district-site";
+import { useActiveStop, useDistrictDisplay } from "./district-site";
 import { roomInteractions } from "./district-interactions";
 
 const defaultChoice: MarketChoice = { good: 0, price: 22, pitch: 0 };
@@ -49,6 +49,7 @@ export function MarketGateway() {
   const action = useRef<HTMLButtonElement>(null);
   const restoreActionFocus = useRef(false);
   const setDisplay = useDistrictDisplay();
+  const active = useActiveStop();
   const [choice, setChoice] = useState(defaultChoice);
   const [receipts, setReceipts] = useState<MarketReceipt[]>([]);
   const [round, setRound] = useState(0);
@@ -98,14 +99,15 @@ export function MarketGateway() {
   }
 
   const marketChapter =
-      <section key="district-market" className="district-chapter" id="district-market" aria-labelledby="district-market-title">
+      <section key="district-market" className="district-chapter" id="district-market" aria-labelledby="district-market-title"
+        data-current={active === districtIndex.market || undefined}>
         <div className="wrap district-chapter-grid">
           <div className="district-heading">
             <p className="district-kicker">New Delhi · Janpath Market</p>
             <h2 id="district-market-title" tabIndex={-1}>Run the <em>market.</em></h2>
             <p className="district-lead">Turn 360 credits into 450 across three crowds.</p>
           </div>
-          <div className="market-ticket-ui district-panel">
+          <div className="market-ticket-ui district-panel" inert={active !== districtIndex.market}>
             <div className="market-ticket-top">
               <span>Stall ledger <span className="market-fiction">· Fictional credits</span></span>
               <span>{finished ? "Market closed" : "Round " + (round + 1) + " / " + marketDays.length}</span>
@@ -154,14 +156,14 @@ export function MarketGateway() {
         const chapter = chapters[target.key];
         const Interaction = roomInteractions[target.key];
         const Title = index === 0 ? "h1" : "h2";
-        return <section key={target.id} className="district-chapter" id={target.id} aria-labelledby={target.id + "-title"}>
+        return <section key={target.id} className="district-chapter" id={target.id} aria-labelledby={target.id + "-title"} data-current={active === index || undefined}>
           <div className="wrap district-chapter-grid">
             <div className="district-heading">
               <p className="district-kicker">{target.name}</p>
               <Title id={target.id + "-title"} tabIndex={-1}>{chapter.title[0]} <em>{chapter.title[1]}</em></Title>
               <p className="district-lead">{chapter.summary}</p>
             </div>
-            <div className="district-panel district-feature">
+            <div className="district-panel district-feature" inert={active !== index}>
               <h3>{chapter.feature}</h3>
               <Interaction />
               {chapter.primary && <a className="district-secondary" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={16} aria-hidden /></a>}

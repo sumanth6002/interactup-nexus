@@ -4,7 +4,7 @@
   min-height:100svh;padding-top:var(--district-top);background:var(--district-night);color:var(--snow);
   position:relative;isolation:isolate;
 }
-html:has(.district-site) {scroll-padding-top:72px}
+html:has(.district-site) {scroll-padding-top:72px;scroll-behavior:auto}
 .district-site .district-viewport {position:fixed;z-index:0;inset:var(--district-top) 0 0;margin:0;height:auto}
 .district-site #main {position:relative;z-index:1;pointer-events:none}
 .district-site #main:focus {outline:none}

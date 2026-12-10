@@ -9,7 +9,7 @@ type Frame = DistrictDisplay & {
   cues: Readonly<Record<number, number>>;
 };
 
-export function createDistrictRenderer(canvas: HTMLCanvasElement) {
+export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: () => void) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
   if (!context) throw new Error("WebGL 2 is unavailable.");
   const renderer = new THREE.WebGLRenderer({ canvas, context });
@@ -64,7 +64,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     scene.add(shadow);
   }
 
-  const { goods, visitors, pickTargets, light, route, beacon, accents } = createDistrictModels(scene);
+  const { goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats } =
+    createDistrictModels(scene, onAssetReady);
   const look = new THREE.Vector3();
   const aim = new THREE.Vector3();
   const position = new THREE.Vector3();
@@ -76,13 +77,14 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     [districtIndex.arena]: [.12, 1.91, -.05],
     [districtIndex.market]: [.8, 1.48, 1.44],
     [districtIndex.immersion]: [0, .59, 1.42],
-    [districtIndex.campus]: [.12, 1.12, .28],
+    [districtIndex.campus]: [0, 1.66, -.32],
     [districtIndex.welcome]: [.30, 1.24, .64],
   };
   let narrow = false, width = 1, height = 1;
   let activeLandmark = 0;
   let shadowGood = -1, shadowSold: number | null = null;
   let shadowStock: number | undefined, shadowCues: Frame["cues"] | undefined;
+  let litLandmark: number | undefined, litSeat: number | undefined, mic: number | undefined;
   const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
 
   function resize(w: number, h: number) {
@@ -147,6 +149,28 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement) {
     });
     light.color.copy(daylight[Math.min(frame.round, daylight.length - 1)]);
     light.intensity = 22 + (frame.sold ? Math.sin(Math.PI * Math.min(1, age / 1.5)) * 15 : 0);
+    const selected = frame.cues[districtIndex.immersion] ?? 0;
+    if (selected !== litLandmark) {
+      litLandmark = selected;
+      landmarkMaterials.forEach((palette, index) => {
+        const tone = selected < 0 || index === selected ? 1 : .41;
+        palette.forEach(({ material, color }) => material.color.copy(color).multiplyScalar(tone));
+      });
+    }
+    const seat = frame.cues[districtIndex.campus] ?? 0;
+    if (seat !== litSeat) {
+      litSeat = seat;
+      illuminatedSeats.forEach((material, index) => {
+        material.emissive.set("#ff9e51");
+        material.emissiveIntensity = index === seat ? .86 : seat === illuminatedSeats.length ? .17 : 0;
+      });
+    }
+    const session = frame.cues[districtIndex.arena] ?? 0;
+    if (session !== mic) {
+      mic = session;
+      arenaLight.color.set(session === 1 ? "#d4e8ff" : "#ffd3a7");
+      arenaLight.intensity = session === 1 ? 8.0 : 3.8;
+    }
     for (const [room, variations] of Object.entries(accents)) {
       variations.forEach((variant, index) => { variant.visible = index === (frame.cues[Number(room)] ?? 0); });
     }

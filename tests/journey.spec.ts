@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { chromium, expect, test } from "@playwright/test";
 
 test("all seven stops remain inside the same world through the end of the homepage", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -31,6 +31,42 @@ test("the station title holds its position while the camera is parked", async ({
   await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(origin + 45);
   await expect(library).toHaveAttribute("data-docked", "");
   expect(Math.abs((await title.boundingBox())!.y - top)).toBeLessThan(3);
+  const visibleTitles = await page.locator(".district-heading").evaluateAll((headings) =>
+    headings.filter((heading) => Number(getComputedStyle(heading).opacity) > .02).length);
+  expect(visibleTitles).toBe(1);
+});
+
+test("dock selection and back restore immediately while a top link can fly", async ({ baseURL }) => {
+  const browser = await chromium.launch({
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+    args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  });
+  try {
+    const page = await browser.newPage({ baseURL, viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+    await page.goto("/");
+    const scene = page.locator(".district-scene");
+    await expect(scene).toHaveAttribute("data-world", "ready", { timeout: 25_000 });
+    await scene.evaluate((element) => {
+      document.body.dataset.cameraFlights = "0";
+      const monitor = new MutationObserver((changes) => {
+        if (changes.some((change) => change.oldValue === null)) {
+          document.body.dataset.cameraFlights = String(Number(document.body.dataset.cameraFlights) + 1);
+        }
+      });
+      monitor.observe(element, { attributes: true, attributeFilter: ["data-travelling"], attributeOldValue: true });
+    });
+    await page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Immersion", exact: true }).click();
+    await expect(scene.getByRole("button", { name: "On model: View next landmark" })).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-camera-flights", "0");
+    await page.goBack();
+    await expect(scene.getByRole("button", { name: "On model: Browse next programme" })).toBeVisible();
+    await expect(page.locator("body")).toHaveAttribute("data-camera-flights", "0");
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Community" }).click();
+    await expect(page).toHaveURL(/community\/$/);
+    await expect(page.locator("body")).not.toHaveAttribute("data-camera-flights", "0");
+  } finally {
+    await browser.close();
+  }
 });
 
 test("touch swipes travel forward and reverse through the world", async ({ browser, baseURL }) => {

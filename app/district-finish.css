@@ -30,21 +30,23 @@
 .scene-control::before {top:100%;width:1px;height:13px;background:#f4cc91}
 .scene-control::after {top:calc(100% + 11px);width:5px;height:5px;border-radius:50%;background:#ffd59a;translate:-2px 0;box-shadow:0 0 12px #ffd59a}
 .scene-control:is(:hover,:focus-visible) {color:#231823;background:#f4cc91}
+.district-scene[data-travelling] .scene-control {visibility:hidden}
 .district-heading {position:relative;isolation:isolate}
 .district-heading::before {
   content:"";position:absolute;z-index:-1;inset:-1.1rem -2rem -1.35rem -2.4rem;pointer-events:none;
   background:radial-gradient(ellipse at 16% 25%,#211823ef 9%,#211823a8 53%,transparent 78%);
 }
 .district-heading h1,.district-heading h2 {
-  color:#fff6ed;text-shadow:0 2px 3px #21121f,0 8px 40px #160d19;letter-spacing:-.062em;
+  color:#fff6ed;text-shadow:0 2px 3px #21121f,0 8px 40px #160d19;letter-spacing:-.046em;
 }
 .district-heading em,.district-overview em {color:var(--district-gold)}
 .district-lead {color:#f1ddda;text-shadow:0 2px 15px #1a121a;font-weight:525}
 .district-kicker {color:var(--district-gold)}
 .district-kicker::before {height:2px;background:linear-gradient(90deg,#f4cc91,transparent)}
 @media (prefers-reduced-motion:no-preference) and (min-width:821px) {
-  .district-panel {transform:perspective(1000px) rotateY(calc(var(--camera-x,0) * -.8deg));transition:border-color 220ms,box-shadow 220ms}
+  .district-panel {transform:perspective(1000px) rotateY(calc(var(--camera-x,0) * -.8deg))}
 }
+.district-chapter:not([data-current]) :is(.district-heading,.district-panel) {opacity:0}
 .district-heading .district-kicker {
   width:max-content;max-width:100%;padding:.34rem .55rem .34rem .43rem;border:1px solid transparent;border-radius:.22rem;
 }
@@ -55,17 +57,16 @@
   .district-chapter-grid {min-height:calc(var(--district-height) + clamp(75px,13svh,132px))}
   .district-heading {position:sticky;top:calc(var(--district-top) + clamp(2rem,4.3svh,5rem));z-index:1}
   .district-heading .district-kicker {transition:background-color 240ms,border-color 240ms}
+  .district-chapter[data-current] .district-heading {opacity:calc(1 - var(--chapter-obscured,0));filter:blur(calc(7px * var(--chapter-obscured,0)))}
+  .district-chapter[data-current] .district-panel {opacity:calc(1 - var(--chapter-obscured,0))}
   @media (max-width:760px) {
     .district-heading {top:calc(var(--district-top) + .95rem)}
   }
 }
 .district-panel {
-  color:var(--district-ivory);border:1px solid var(--district-edge);border-top:1px solid #e0b587;
-  background:linear-gradient(145deg,#372835af 0%,#2b222dc0 43%,#261d29d1 100%);
-  backdrop-filter:blur(12px) saturate(110%);
-  box-shadow:0 26px 60px #150b14b3,inset 0 1px 0 #f4cc911d;border-radius:.65rem;
+  color:var(--district-ivory);border:0;box-shadow:none;
+  background:radial-gradient(ellipse at 60% 44%,#1c151ec0 14%,#21182277 54%,transparent 79%);
 }
-.district-panel:hover,.district-panel:focus-within {border-color:#cbab87;box-shadow:0 25px 60px #150b14bb,inset 0 1px 0 #f4cc9138}
 .district-panel :is(h2,h3,.market-cash,.market-price output) {color:var(--district-gold)}
 .district-feature h3 {font-size:clamp(1.42rem,2.9vw,2.28rem);padding-bottom:.47rem;margin-bottom:.64rem;border-bottom:1px solid #b390853d}
 .market-ticket-top {border-color:#ae8691;color:var(--district-muted)}
@@ -122,6 +123,21 @@
 .world-workspace .tone-ink {background:#24202abd}
 .world-workspace .page-hero,
 .world-workspace .programme-detail .page-hero {background:radial-gradient(ellipse at 16% -55%,#6742528c,transparent 76%);color:#ffe2be}
+.world-workspace .programme-detail h2 {font-size:clamp(1.75rem,3.7cqi,2.8rem);line-height:1.06;letter-spacing:-.034em}
+.world-workspace .programme-detail h3 {font-size:clamp(1.25rem,2.8cqi,1.8rem);letter-spacing:-.024em}
+.world-workspace .programme-detail .programme-facts {
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.8rem 1.3rem;margin:0;
+}
+.programme-detail dl > div {min-width:0}
+.programme-detail dt {color:#edcaaa;font:500 .73rem/1.3 var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.programme-detail dd {margin:.36rem 0 0;line-height:1.4;overflow-wrap:break-word}
+.programme-facts > div {border-top:1px solid #ab839091;padding-top:.65rem}
+.programme-tags {display:flex;flex-wrap:wrap;gap:.35rem .45rem;padding:0;list-style:none}
+.programme-tags li {border-radius:.28rem;background:#eed1aa20;padding:.21rem .5rem;font-size:.94rem;line-height:1.37}
+.programme-terms {margin:0;display:grid;gap:.75rem}
+.programme-terms > div {display:grid;grid-template-columns:minmax(5rem,30%) minmax(0,1fr);gap:.35rem .6rem;align-items:baseline}
+.programme-terms dd {margin:0}
+.world-workspace .stat strong {font-size:clamp(1.12rem,3.85cqi,2rem);letter-spacing:-.036em}
 .world-workspace :is(.panel,.budget-preview,.dossier,.impact-graphic,.delhi-route-board,.teleprompter,.turn-stage,.credits-board,.trade-svg) {
   color:#fae7da;background:#302632cc;border-color:#9f7983;
 }

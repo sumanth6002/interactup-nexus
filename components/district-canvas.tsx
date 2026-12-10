@@ -4,9 +4,11 @@ import { Plus } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { createDistrictRenderer, DistrictDisplay } from "../lib/district-renderer";
 import { districtIndex } from "../lib/district-stops";
+import type { CameraNavigation } from "./district-site";
 
 type Props = {
   district: RefObject<HTMLElement | null>;
+  navigation: RefObject<CameraNavigation>;
   display: DistrictDisplay;
   cues: Readonly<Record<number, number>>;
   route: string;
@@ -20,7 +22,7 @@ function findAction(root: HTMLElement | null, stop: number) {
   return root?.querySelector<HTMLAnchorElement | HTMLButtonElement>("[data-world-control='" + stop + "']");
 }
 
-export function DistrictCanvas({ district, display, cues, route, room, overview, onStopChange, onSelect }: Props) {
+export function DistrictCanvas({ district, navigation, display, cues, route, room, overview, onStopChange, onSelect }: Props) {
   const [world, setWorld] = useState<"loading" | "ready" | "fallback">("loading");
   const [marker, setMarker] = useState<{ stop: number; label: string } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
@@ -52,6 +54,8 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
     let lastMarker = "";
     const viewport = view.parentElement!;
     let docked: HTMLElement | undefined;
+    let snapCamera = true;
+    let lastJump = navigation.current.jump;
 
     function render(time: number) {
       frame = 0;
@@ -64,7 +68,10 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
         sale = state.sold ?? -1;
         saleAt = seconds;
       }
-      const speed = motion.matches ? 1 : 1 - Math.exp(-Math.min(.1, seconds - last) * 6);
+      const jump = snapCamera || lastJump !== navigation.current.jump;
+      snapCamera = false;
+      lastJump = navigation.current.jump;
+      const speed = motion.matches || jump ? 1 : 1 - Math.exp(-Math.min(.1, seconds - last) * 6);
       last = seconds;
       const nextOverview = state.overview ? 1 : 0;
       const nextInterior = state.room === null ? 0 : 1;
@@ -78,11 +85,13 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
       y += (targetY - y) * speed;
       const age = seconds - saleAt;
       const travelling = Math.abs(target - stop) > .008;
+      view!.toggleAttribute("data-travelling", travelling);
       renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, walk, interior, landmark, travelling, reduced: motion.matches });
       const anchor = !state.overview && overviewBlend < .06 && Math.abs(stop - current) < .34
         ? renderer.projectAnchor(current) : null;
       const button = anchor ? findAction(root, current) : null;
-      const label = button && !button.matches(":disabled") ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
+      const label = button && !button.matches(":disabled") && !button.closest("[inert]")
+        ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
       const markerKey = label ? current + ":" + label : "";
       if (markerKey !== lastMarker) {
         lastMarker = markerKey;
@@ -105,6 +114,10 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
     function readPosition(requestFrame = true) {
       const state = read();
       if (state.route !== lastRoute) {
+        const flight = navigation.current.flyTo;
+        const shouldFly = !!lastRoute && (flight === state.route || flight === state.route + "/");
+        snapCamera = !shouldFly;
+        navigation.current.flyTo = null;
         sections = state.room === null ? Array.from(root!.querySelectorAll<HTMLElement>(".district-chapter")) : [];
         lastRoute = state.route;
       }
@@ -127,6 +140,8 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
       const ratio = Math.max(0, (local - start) / Math.max(1, next - start));
       const previous = target;
       const release = .64;
+      const obscured = motion.matches || chapter === sections.length - 1 ? 0 : Math.min(1, Math.max(0, (ratio - release) / .28));
+      sections[chapter].style.setProperty("--chapter-obscured", obscured.toFixed(3));
       const landing = ratio <= release || chapter === sections.length - 1 ? sections[chapter] : undefined;
       if (landing !== docked) {
         if (docked) delete docked.dataset.docked;
@@ -143,6 +158,17 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
     }
 
     function scroll() { readPosition(); }
+
+    function restoreView() {
+      navigation.current.flyTo = null;
+      snapCamera = true;
+      const section = document.getElementById(location.hash.slice(1));
+      if (read().room === null && section?.classList.contains("district-chapter")) {
+        section.scrollIntoView({ behavior: "instant" });
+      }
+      readPosition();
+      enqueue();
+    }
 
     function resize() {
       width = view!.clientWidth;
@@ -203,8 +229,10 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
     intersection.observe(view);
     observer.observe(view);
     observer.observe(root);
-    actions.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "data-world-control"] });
+    actions.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "data-world-control", "inert"] });
     window.addEventListener("scroll", scroll, { passive: true });
+    window.addEventListener("popstate", restoreView);
+    window.addEventListener("hashchange", restoreView);
     root.addEventListener("scroll", scroll, { passive: true });
     document.addEventListener("visibilitychange", enqueue);
     canvas.addEventListener("pointermove", move);
@@ -216,7 +244,7 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
     readPosition();
     void import("../lib/district-renderer").then(({ createDistrictRenderer }) => {
       if (stopped || lost) return;
-      renderer = createDistrictRenderer(canvas);
+      renderer = createDistrictRenderer(canvas, enqueue);
       readPosition(false);
       stop = target;
       interior = read().room === null ? 0 : 1;
@@ -234,6 +262,8 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
       cancelAnimationFrame(frame);
       renderer?.dispose();
       window.removeEventListener("scroll", scroll);
+      window.removeEventListener("popstate", restoreView);
+      window.removeEventListener("hashchange", restoreView);
       root.removeEventListener("scroll", scroll);
       document.removeEventListener("visibilitychange", enqueue);
       canvas.removeEventListener("pointermove", move);
@@ -243,7 +273,7 @@ export function DistrictCanvas({ district, display, cues, route, room, overview,
       motion.removeEventListener("change", updateMotion);
       redraw.current = undefined;
     };
-  }, [district]);
+  }, [district, navigation]);
 
   return <div ref={surface} className="district-scene" data-world={world}>
     <div className="district-standby" aria-hidden="true"><span /></div>

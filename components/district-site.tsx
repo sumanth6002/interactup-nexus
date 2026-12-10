@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, Map, X } from "lucide-react";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition, type MouseEvent, type ReactNode } from "react";
 import { official } from "../data/official";
 import type { DistrictDisplay } from "../lib/district-renderer";
 import { districtGuides, districtIndex, districtRoom, districtStops } from "../lib/district-stops";
@@ -11,6 +11,7 @@ import { DistrictCanvas } from "./district-canvas";
 
 const marketDisplay = createContext<(display: DistrictDisplay) => void>(() => {});
 const roomDisplay = createContext<(room: number, cue: number) => void>(() => {});
+const activeStop = createContext(0);
 
 export function useDistrictDisplay() {
   return useContext(marketDisplay);
@@ -19,6 +20,12 @@ export function useDistrictDisplay() {
 export function useDistrictCue() {
   return useContext(roomDisplay);
 }
+
+export function useActiveStop() {
+  return useContext(activeStop);
+}
+
+export type CameraNavigation = { jump: number; flyTo: string | null };
 
 function districtLink(element: EventTarget | null) {
   const anchor = element instanceof Element ? element.closest("a[href]") : null;
@@ -29,8 +36,7 @@ function districtLink(element: EventTarget | null) {
 
 function scrollToStop(index: number, focus: boolean) {
   const id = districtStops[index].id;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  document.getElementById(id)?.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+  document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
   if (focus) document.getElementById(id + "-title")?.focus({ preventScroll: true });
 }
 
@@ -41,6 +47,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const mapToggle = useRef<HTMLButtonElement>(null);
   const pendingStop = useRef<number | null>(null);
   const pendingPage = useRef<string | null>(null);
+  const cameraNavigation = useRef<CameraNavigation>({ jump: 0, flyTo: null });
   const warmed = useRef(new Set<string>());
   const [navigating, startNavigation] = useTransition();
   const [mapPage, setMapPage] = useState<string | null>(null);
@@ -83,11 +90,14 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     return () => window.clearInterval(id);
   }, [prefetch]);
 
-  useEffect(() => {
-    if (!home || pendingStop.current === null) return;
-    const index = pendingStop.current;
+  useLayoutEffect(() => {
+    if (!home) return;
+    const index = pendingStop.current ?? districtStops.findIndex(({ id }) => "#" + id === location.hash);
+    const focus = pendingStop.current !== null;
     pendingStop.current = null;
-    scrollToStop(index, true);
+    if (index < 0) return;
+    cameraNavigation.current.jump++;
+    scrollToStop(index, focus);
   }, [home]);
 
   useEffect(() => {
@@ -122,9 +132,11 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   function selectStop(index: number, focus = false) {
     setMapPage(null);
     const hash = "#" + districtStops[index].id;
+    cameraNavigation.current.flyTo = null;
     if (home) {
+      cameraNavigation.current.jump++;
       if (location.hash !== hash) history.pushState(null, "", hash);
-      requestAnimationFrame(() => scrollToStop(index, focus));
+      scrollToStop(index, focus);
     } else {
       if (!navigator.onLine) {
         // The offline worker serves cached HTML for document navigations.
@@ -144,6 +156,8 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     if (target.pathname === location.pathname && target.search === location.search && target.hash) return;
     event.preventDefault();
     setMapPage(null);
+    const fromTop = event.target instanceof Element && event.target.closest(".world-guides, .nav-join");
+    cameraNavigation.current.flyTo = fromTop ? target.pathname : null;
     if (target.pathname !== location.pathname) pendingPage.current = target.pathname;
     startNavigation(() => router.push(target.pathname + target.search + target.hash, { scroll: false }));
   }
@@ -155,14 +169,14 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     }
   }
 
-  return <marketDisplay.Provider value={setDisplay}><roomDisplay.Provider value={showCue}>
+  return <marketDisplay.Provider value={setDisplay}><roomDisplay.Provider value={showCue}><activeStop.Provider value={homeStop}>
     <div className="district-site" data-district-stop={stop} data-overview={overview || undefined}
       data-interior={!home || undefined} data-room={locationName} data-room-key={station.key} data-navigating={navigating || undefined}
       onClick={followLink} onPointerOver={(event) => prepareLink(event.target)} onPointerDown={(event) => prepareLink(event.target)}
       onFocus={(event) => prepareLink(event.target)}>
       <a href="#main" className="skip-link">Skip to content</a>
       <div className="district-viewport">
-        <DistrictCanvas district={main} display={display} cues={cues} route={pathname} room={room}
+        <DistrictCanvas district={main} navigation={cameraNavigation} display={display} cues={cues} route={pathname} room={room}
           overview={overview} onStopChange={setHomeStop} onSelect={selectStop} />
         {overview && <div className="district-overview wrap">
           <div className="district-overview-heading"><p className="district-kicker">InteractUp District</p><h2>Pick a <em>stop.</em></h2>
@@ -224,5 +238,5 @@ export function DistrictSite({ children }: { children: ReactNode }) {
         </nav>
       </div>
     </div>
-  </roomDisplay.Provider></marketDisplay.Provider>;
+  </activeStop.Provider></roomDisplay.Provider></marketDisplay.Provider>;
 }

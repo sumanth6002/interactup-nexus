@@ -55,7 +55,7 @@ export function Directory({ explorer = false }: { explorer?: boolean }) {
       return rows.length > 0 && <section className="directory-group" key={group} aria-label={group}>
         <div className="mono">{group}</div>
         <div className="directory-list">{rows.map((p) => <article className="directory-row" key={p.slug}>
-          <div><h2><a data-programme-link href={"/programmes/" + p.slug + "/"}><span className="programme-link-title">{p.name}</span><MoveUpRight className="title-arrow" size={19} aria-hidden /></a></h2><p>{p.description}</p><p className="mono">{p.audience.join(" / ")} · {p.format}</p></div>
+          <div><h2><a data-programme-link href={"/programmes/" + p.slug + "/"}><span className="programme-link-title">{p.name}</span><MoveUpRight className="title-arrow" size={19} aria-hidden /></a></h2><p>{p.description}</p><p className="mono">{p.audience.join(", ")} · {p.format}</p></div>
           <div className="actions"><SaveProgramme slug={p.slug} />{explorer && <button className="action action--outline" aria-label={"Compare " + p.name} aria-pressed={compare.includes(p.slug)}
             disabled={compare.length === 3 && !compare.includes(p.slug)} onClick={() => setCompare((items) => items.includes(p.slug) ? items.filter((item) => item !== p.slug) : [...items, p.slug])}>{compare.includes(p.slug) ? "Selected" : "Compare"}</button>}</div>
         </article>)}</div>

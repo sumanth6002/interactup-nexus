@@ -9,7 +9,7 @@ export const locations = [
 
 const copper = "#c58252", paper = "#efd5a1";
 
-export function createDistrictModels(scene: THREE.Scene) {
+export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => void) {
   const standard = (color: string, metalness = .2, roughness = .45) =>
     new THREE.MeshStandardMaterial({ color, metalness, roughness });
   const brass = standard(copper, .72, .28);
@@ -20,7 +20,6 @@ export function createDistrictModels(scene: THREE.Scene) {
   const stone = standard("#a66d59", .13, .78);
   const bark = standard("#613423", .16, .66);
   const warm = new THREE.MeshBasicMaterial({ color: "#ffcc7e" });
-  const cold = new THREE.MeshBasicMaterial({ color: "#a9dafa" });
   const block = new RoundedBoxGeometry(1, 1, 1, 2, .09);
   const cylinder = new THREE.CylinderGeometry(.5, .5, 1, 20);
   const sphere = new THREE.SphereGeometry(.5, 12, 9);
@@ -180,6 +179,39 @@ export function createDistrictModels(scene: THREE.Scene) {
   ], 24);
   const clay = standard("#b97554", .025, .88);
   const masala = standard("#a16030", .032, .42);
+  const cotton = standard("#d7c4a0", .025, .96);
+  const indigoCotton = standard("#52717c", .025, .93);
+  const seam = standard("#a67d59", .02, .93);
+  const print = texture(256, 256, (context) => {
+    context.clearRect(0, 0, 256, 256);
+    context.strokeStyle = "#7e313c";
+    context.lineWidth = 5;
+    context.strokeRect(14, 14, 228, 228);
+    context.lineWidth = 2;
+    context.strokeRect(24, 24, 208, 208);
+    for (const y of [66, 128, 190]) for (const x of [66, 128, 190]) {
+      context.save();
+      context.translate(x, y);
+      context.fillStyle = (x + y) % 3 === 0 ? "#7c3947" : "#ad594b";
+      for (let i = 0; i < 4; i++) {
+        context.rotate(Math.PI / 2);
+        context.beginPath();
+        context.ellipse(0, 13, 7, 15, 0, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.fillStyle = "#a97348";
+      context.beginPath(); context.arc(0, 0, 5, 0, Math.PI * 2); context.fill();
+      context.restore();
+    }
+  });
+  print.anisotropy = 4;
+  const printedCotton = new THREE.MeshStandardMaterial({ map: print, transparent: true, roughness: .93, depthWrite: false });
+  const printFace = new THREE.PlaneGeometry(.29, .305);
+  const straps = [-1, 1].map((side) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-.104, .419, side * .080), new THREE.Vector3(-.097, .552, side * .092),
+    new THREE.Vector3(0, .596, side * .098), new THREE.Vector3(.097, .553, side * .092),
+    new THREE.Vector3(.104, .419, side * .080),
+  ]), 20, .010, 5, false));
   const goods = [0, 1, 2].map((which) => Array.from({ length: 8 }, (_, index) => {
     const item = new THREE.Group(); market.add(item);
     item.position.set(-1.49 + index % 4 * .95, 1.27, index < 4 ? .73 : -.12);
@@ -193,10 +225,18 @@ export function createDistrictModels(scene: THREE.Scene) {
       mount(item, kulhad, clay, [1, 1, 1], [0, 0, 0]);
       drum(item, masala, [.239, .012, .239], [0, .263, 0]);
     } else {
-      box(item, index % 2 ? blue : cream, [.41, .46, .17], [0, .24, 0]);
-      const handle = new THREE.TorusGeometry(.12, .018, 6, 15, Math.PI);
-      mount(item, handle, wine, [1, 1, 1], [0, .44, 0]);
-      for (const x of [-.11, 0, .11]) box(item, wine, [.042, .083, .012], [x, .22, .092]).rotation.z = Math.PI / 4;
+      const clothBody = index % 2 ? indigoCotton : cotton;
+      box(item, clothBody, [.425, .445, .168], [0, .227, 0]);
+      box(item, seam, [.427, .021, .169], [0, .432, 0]);
+      box(item, seam, [.407, .017, .158], [0, .032, 0]);
+      for (const x of [-.201, .201]) box(item, seam, [.012, .394, .172], [x, .227, 0]);
+      for (const [i, side] of [-1, 1].entries()) {
+        mount(item, straps[i], clothBody, [1, 1, 1], [0, 0, 0]);
+        for (const x of [-.104, .104]) box(item, seam, [.027, .049, .008], [x, .412, side * .084]);
+        const panel = mount(item, printFace, printedCotton, [1, 1, 1], [0, .222, side * .086]);
+        if (side < 0) panel.rotation.y = Math.PI;
+        panel.castShadow = false;
+      }
     }
     return item;
   }));
@@ -234,10 +274,6 @@ export function createDistrictModels(scene: THREE.Scene) {
     lens.rotation.x = Math.PI / 6;
     lens.castShadow = false;
   }
-  for (let step = 0; step < 3; step++) {
-    box(arena, ink, [1.38 + step * .21, .09, .43], [0, .365 - step * .086, 1.57 + step * .27]);
-    box(arena, brass, [1.37 + step * .21, .023, .033], [0, .414 - step * .086, 1.73 + step * .27]);
-  }
   for (const side of [-1, 1]) {
     box(arena, ink, [.47, 1.31, .36], [side * 2.22, .71, -.94]);
     for (const y of [.45, .93]) {
@@ -247,7 +283,7 @@ export function createDistrictModels(scene: THREE.Scene) {
     }
     box(arena, ink, [.52, .23, .46], [side * .97, .54, 1.27]).rotation.x = -.29;
   }
-  drum(arena, ink, [.58, .072, .58], [0, .50, -.16]);
+  drum(arena, brass, [.35, .037, .35], [0, .471, -.16]);
   drum(arena, brass, [.046, 1.12, .046], [0, 1.06, -.16]);
   drum(arena, ink, [.124, .34, .124], [.036, 1.70, -.13]).rotation.z = -.34;
   const grille = standard("#bac4c7", .62, .32);
@@ -259,17 +295,27 @@ export function createDistrictModels(scene: THREE.Scene) {
   wire(arena, ink, [[-.01, 1.55, -.14], [-.14, 1.03, -.18], [-.3, .49, -.19], [-.95, .47, -.64], [-1.66, .46, -.49]], .017);
   const arenaLight = new THREE.PointLight("#ffd3a7", 3.8, 7, 2);
   arenaLight.position.set(0, 2.73, .37); arena.add(arenaLight);
-  accents[districtIndex.arena] = [warm, cold, warm].map((mat, i) => {
-    const ring = mount(arena, new THREE.TorusGeometry(.37 + i * .035, .021, 5, 38), mat, [1, 1, 1], [0, .466, -.14]);
-    ring.rotation.x = Math.PI / 2; ring.castShadow = false;
-    return ring;
-  });
 
   const immersion = displays[districtIndex.immersion];
   const plaza = standard("#9c8e7e", .03, .92);
   const sandstone = standard("#c49371", .04, .87);
   const cutStone = standard("#edbe97", .04, .86);
   const redStone = standard("#955941", .04, .91);
+  const stoneGrain = texture(192, 192, (context) => {
+    context.fillStyle = "#fff9f1"; context.fillRect(0, 0, 192, 192);
+    let seed = 887;
+    const random = () => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    for (let i = 0; i < 5800; i++) {
+      context.fillStyle = i % 3 ? "#875d332b" : "#cbb8a06b";
+      context.fillRect(random() * 192, random() * 192, random() * 1.9 + .2, random() * 1.6 + .2);
+    }
+  });
+  stoneGrain.wrapS = stoneGrain.wrapT = THREE.RepeatWrapping;
+  sandstone.map = stoneGrain;
+  cutStone.map = stoneGrain;
   const lime = standard("#e2d9c2", .05, .76);
   const recessed = standard("#493c39", .06, .83);
   box(immersion, plaza, [6.61, .064, 4.62], [0, .065, 0]);
@@ -299,6 +345,13 @@ export function createDistrictModels(scene: THREE.Scene) {
 
     const trim = new THREE.TorusGeometry(.415, .034, 6, 36, Math.PI);
     mount(front, trim, cutStone, [1, 1, .74], [0, 1.597, .015]);
+    for (let wedge = 1; wedge <= 13; wedge++) {
+      const angle = wedge * Math.PI / 14;
+      const joint = box(front, sandstone, [.008, .061, .015], [Math.cos(angle) * .42, 1.597 + Math.sin(angle) * .42, .038]);
+      joint.rotation.z = angle - Math.PI / 2;
+      joint.castShadow = false;
+    }
+    box(front, cutStone, [.107, .126, .075], [0, 2.043, .027]);
     for (const pier of [-1, 1]) {
       box(front, cutStone, [.064, 1.605, .062], [pier * .415, .799, .015]);
       box(front, sandstone, [.284, 1.54, .128], [pier * .764, .838, .046]);
@@ -310,6 +363,15 @@ export function createDistrictModels(scene: THREE.Scene) {
       }
       mount(front, new THREE.TorusGeometry(.102, .011, 5, 25), cutStone, [1, 1, 1], [pier * .708, 1.94, .034]);
       drum(front, sandstone, [.137, .021, .137], [pier * .708, 1.94, .047]).rotation.x = Math.PI / 2;
+      for (let ray = 0; ray < 8; ray++) {
+        const angle = ray * Math.PI / 4;
+        box(front, cutStone, [.021, .051, .012],
+          [pier * .708 + Math.cos(angle) * .059, 1.94 + Math.sin(angle) * .059, .063]).rotation.z = angle - Math.PI / 2;
+      }
+      box(front, sandstone, [.267, .337, .013], [pier * .764, .973, .118]);
+      for (let row = 0; row < 9; row++) {
+        box(front, redStone, [.163 + (row % 3) * .018, .003, .003], [pier * .764, .852 + row * .029, .127]).castShadow = false;
+      }
     }
     const cross = mount(gate, gateSide, sandstone, [1, 1, 1], [side * .86, 0, 0]);
     cross.rotation.y = side * Math.PI / 2;
@@ -355,6 +417,9 @@ export function createDistrictModels(scene: THREE.Scene) {
   }
   for (const [i, length] of [2.55, 2.35, 2.16].entries()) box(immersion, i === 0 ? redStone : cutStone,
     [length, .031, 1.78 - i * .15], [0, .102 + i * .029, -.86]);
+  const pavingJoint = standard("#7f7162", .04, .84);
+  for (let i = 0; i < 6; i++) box(immersion, pavingJoint, [1.75, .003, .012], [0, .098, .24 + i * .244]).castShadow = false;
+  for (const x of [-.881, .881]) box(immersion, cutStone, [.037, .025, 1.65], [x, .1, 1.037]);
 
   // Two wings of small shops behind a curved, two-storey Georgian colonnade.
   const connaught = new THREE.Group();
@@ -418,6 +483,8 @@ export function createDistrictModels(scene: THREE.Scene) {
     const point = flags.getPoint(.072 + i * .086);
     box(janpath, [wine, cream, blue, stone][i % 4], [.062, .079, .012], [point.x, point.y - .042, point.z]).rotation.z = Math.sin(i) * .13;
   }
+  const landmarkMaterials = [gate, connaught, janpath].map(landmarkPalette);
+
   const commons = displays[districtIndex.campus];
   drum(commons, rug, [4.44, .026, 4.44], [0, .075, -.28]);
   drum(commons, ink, [.65, .085, .65], [0, .15, -.28]);
@@ -428,7 +495,7 @@ export function createDistrictModels(scene: THREE.Scene) {
   drum(commons, stone, [.32, .09, .32], [0, .98, -.28]);
   drum(commons, cream, [.13, .16, .13], [-.15, 1.018, -.22]);
   drum(commons, brass, [.138, .03, .138], [-.15, 1.082, -.22]);
-  accents[districtIndex.campus] = [];
+  const illuminatedSeats: THREE.MeshStandardMaterial[] = [];
   for (let i = 0; i < 6; i++) {
     const chair = new THREE.Group(); commons.add(chair);
     const angle = i * Math.PI / 3;
@@ -436,19 +503,13 @@ export function createDistrictModels(scene: THREE.Scene) {
     chair.rotation.y = -angle + Math.PI / 2;
     for (const x of [-.21, .21]) for (const z of [-.19, .19]) box(chair, ink, [.034, .46, .034], [x, .29, z]).rotation.z = x * .43;
     box(chair, brass, [.53, .038, .50], [0, .492, 0]);
-    box(chair, wine, [.53, .096, .49], [0, .55, 0]);
-    box(chair, wine, [.53, .33, .084], [0, .83, .226]).rotation.x = .11;
+    const upholstery = i % 2 === 0 ? wine.clone() : wine;
+    box(chair, upholstery, [.53, .096, .49], [0, .55, 0]);
+    box(chair, upholstery, [.53, .33, .084], [0, .83, .226]).rotation.x = .11;
     for (const x of [-.23, .23]) box(chair, brass, [.036, .43, .04], [x, .67, .214]);
     box(commons, cream, [.32, .026, .26], [Math.cos(angle) * .79, .962, Math.sin(angle) * .79 - .28]).rotation.y = -angle;
-    if (i % 2 === 0) {
-      const indicator = drum(commons, warm, [.12, .028, .12], [Math.cos(angle) * 1.16, .959, Math.sin(angle) * 1.16 - .28]);
-      indicator.castShadow = false;
-      accents[districtIndex.campus].push(indicator);
-    }
+    if (i % 2 === 0) illuminatedSeats.push(upholstery);
   }
-  const circleEnd = mount(commons, new THREE.TorusGeometry(.27, .027, 5, 28), cold, [1, 1, 1], [0, .955, -.28]);
-  circleEnd.rotation.x = Math.PI / 2; circleEnd.castShadow = false;
-  accents[districtIndex.campus].push(circleEnd);
   const screen = new THREE.Group();
   screen.position.set(-2.78, .12, -1.83); screen.rotation.y = .59; commons.add(screen);
   for (const x of [-.52, .52]) box(screen, brass, [.042, 1.94, .073], [x, 1, 0]);
@@ -523,11 +584,18 @@ export function createDistrictModels(scene: THREE.Scene) {
   box(welcome, wall, [4.42, 2.63, .21], [0, 1.41, -1.24]);
   box(welcome, brass, [4.55, .112, .27], [0, 2.76, -1.19]);
   for (let i = 0; i < 15; i++) box(welcome, i % 3 === 0 ? brass : timber, [.061, 2.48, .09], [-2.02 + i * .287, 1.43, -1.066]);
-  box(welcome, ink, [1.77, 1.27, .05], [0, 1.91, -.99]);
-  const artwork = new THREE.TorusGeometry(.39, .025, 5, 37, Math.PI * 1.53);
-  for (const [i, mat] of [brass, cold, warm].entries()) {
-    mount(welcome, artwork, mat, [1 + i * .23, .78 + i * .21, 1], [0, 1.91, -.939]).rotation.z = -.34 + .52 * i;
-  }
+  box(welcome, ink, [1.70, 1.52, .064], [0, 1.90, -.979]);
+  box(welcome, brass, [1.42, 1.41, .036], [0, 1.90, -.937]);
+  box(welcome, cream, [1.31, 1.31, .029], [0, 1.90, -.906]);
+  const logoTexture = new THREE.TextureLoader().load("/media/interactup-official.png", onAssetReady, undefined, () => {
+    logo.visible = false;
+    onAssetReady();
+  });
+  logoTexture.colorSpace = THREE.SRGBColorSpace;
+  logoTexture.anisotropy = 8;
+  const logo = mount(welcome, new THREE.PlaneGeometry(1.263, 1.263), new THREE.MeshBasicMaterial({ map: logoTexture, toneMapped: false }),
+    [1, 1, 1], [0, 1.90, -.885]);
+  logo.castShadow = false; logo.receiveShadow = false;
   const desk = new THREE.Group();
   welcome.add(desk);
   for (const [i, mat] of [wine, timber, wine].entries()) {
@@ -579,7 +647,21 @@ export function createDistrictModels(scene: THREE.Scene) {
   });
   const dynamic = new Set<THREE.Object3D>([...goods.flat(), ...visitors, ...Object.values(accents).flat()]);
   for (const display of displays) batchStaticDetails(display, dynamic);
-  return { goods, visitors, pickTargets, light, route, beacon, accents };
+  return { goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats };
+}
+
+function landmarkPalette(landmark: THREE.Group) {
+  type Paint = THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
+  const palette = new Map<Paint, { material: Paint; color: THREE.Color }>();
+  landmark.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    const source = object.material;
+    if (!(source instanceof THREE.MeshStandardMaterial || source instanceof THREE.MeshBasicMaterial)) return;
+    const paint = palette.get(source) ?? { material: source.clone(), color: source.color.clone() };
+    palette.set(source, paint);
+    object.material = paint.material;
+  });
+  return Array.from(palette.values());
 }
 
 function batchStaticDetails(room: THREE.Group, dynamic: Set<THREE.Object3D>) {

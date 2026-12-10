@@ -265,6 +265,18 @@ test("axe checks key routes for WCAG A and AA rules", async ({ page }) => {
   }
 });
 
+test("programme facts and participation terms align and wrap at desktop and phone widths", async ({ page }) => {
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/programmes/startup-group/");
+    await expect(page.locator(".programme-facts li")).toHaveText(["Founders", "Students"]);
+    await expect(page.locator(".programme-terms dd")).toHaveText(Array(3).fill("Confirm with InteractUp"));
+    expect(await page.locator(".programme-detail").evaluate((detail) =>
+      Array.from(detail.querySelectorAll<HTMLElement>("dd, h2, h3")).every((element) => element.scrollWidth <= element.clientWidth + 1),
+    )).toBe(true);
+  }
+});
+
 test("production offline shell runs Table Mode and serves offline fallback", async ({ page, context }) => {
   await page.goto("/");
   await page.evaluate(async () => navigator.serviceWorker.ready);
