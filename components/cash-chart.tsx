@@ -28,15 +28,15 @@ export function CashChart({ ledger }: { ledger: Trade[] }) {
   return <figure className="cash-chart">
     <figcaption>Cash through the market · credits</figcaption>
     <svg viewBox="0 0 438 154" role="img" aria-label={`Opening cash ${startCredits} credits, current cash ${balances[last]} credits after ${last} ${transactions}.`}>
-      {ticks.map((value) => <g key={value}>
+      {ticks.map((value) => <g key={`tick-${value}`}>
         <text x={left - 9} y={y(value)} textAnchor="end" dominantBaseline="middle">{value}</text>
         <line className="cash-grid" x1={left} x2={right} y1={y(value)} y2={y(value)} />
       </g>)}
       {last > 0 && <path className="cash-area" d={`${start} ${segments.join(" ")} V${bottom} H${left} Z`} />}
       {last > 1 && <path className="cash-history" d={`${start} ${segments.slice(0, -1).join(" ")}`} />}
-      {last > 0 && <path className="cash-new" key={last} d={`M${lastStart.x} ${lastStart.y} ${segments[last - 1]}`} pathLength="1" />}
-      {points.slice(0, -1).map(({ x, y }, index) => <circle key={index} cx={x} cy={y} r="2.4" />)}
-      <circle className={last ? "cash-pin" : undefined} key={last} cx={point.x} cy={point.y} r="4" />
+      {last > 0 && <path className="cash-new" key={`seg-${last}`} d={`M${lastStart.x} ${lastStart.y} ${segments[last - 1]}`} pathLength="1" />}
+      {points.slice(0, -1).map(({ x, y }, index) => <circle key={`pt-${index}`} cx={x} cy={y} r="2.4" />)}
+      <circle className={last ? "cash-pin" : undefined} key={`pin-${last}`} cx={point.x} cy={point.y} r="4" />
       <text x={left} y={143}>Opening</text>
       {last > 0 && <text x={right} y={143} textAnchor="end">{last} {transactions}</text>}
     </svg>

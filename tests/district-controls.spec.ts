@@ -51,7 +51,11 @@ test("the mobile rooms plan a route, run a circle, preview a brief and save a pr
     const route = page.getByRole("navigation", { name: "District stops" });
     const delhi = page.locator("#district-immersion");
     await delhi.getByRole("button", { name: "View next landmark" }).tap();
+    await expect(delhi.getByRole("button", { name: "India Gate" })).toHaveAttribute("aria-pressed", "true");
+    await delhi.getByRole("button", { name: "View next landmark" }).tap();
     await expect(delhi.getByRole("button", { name: "Connaught Place" })).toHaveAttribute("aria-pressed", "true");
+    await delhi.getByRole("button", { name: "Show all landmarks" }).tap();
+    await expect(delhi.getByRole("button", { name: "Connaught Place" })).toHaveAttribute("aria-pressed", "false");
     await delhi.getByLabel("Students").fill("40");
     await delhi.getByLabel("Days").selectOption("3");
     await expect(delhi.getByText("₹3,60,000")).toBeVisible();
@@ -74,7 +78,7 @@ test("the mobile rooms plan a route, run a circle, preview a brief and save a pr
     await route.getByRole("link", { name: "Library" }).tap();
     const library = page.locator("#district-library");
     await library.getByRole("button", { name: "Browse next programme" }).tap();
-    const programme = await library.locator(".room-prompt").innerText();
+    const programme = await library.locator(".room-content-change .room-prompt").innerText();
     await library.getByRole("button", { name: "Save programme" }).tap();
     await expect(library.getByRole("button", { name: "Programme saved" })).toHaveAttribute("aria-pressed", "true");
 

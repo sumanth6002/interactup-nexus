@@ -2,8 +2,8 @@
 
 import { Plus } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import type { createDistrictRenderer, DistrictDisplay } from "../lib/district-renderer";
-import { districtIndex } from "../lib/district-stops";
+import type { createDistrictRenderer, DistrictDisplay, OverviewPin } from "../lib/district-renderer";
+import { districtIndex, districtStops, labStation, type LabStationKey } from "../lib/district-stops";
 import type { CameraNavigation } from "./district-site";
 
 type Props = {
@@ -16,22 +16,45 @@ type Props = {
   overview: boolean;
   onStopChange: (stop: number) => void;
   onSelect: (stop: number) => void;
+  onCueSelect: (room: number, cue: number) => void;
   bindRefresh: (refresh: (() => void) | undefined) => void;
+  bindPrewarm: (prewarm: ((station: LabStationKey | null) => void) | undefined) => void;
 };
 
 function findAction(root: HTMLElement | null, stop: number) {
   return root?.querySelector<HTMLAnchorElement | HTMLButtonElement>("[data-world-control='" + stop + "']");
 }
 
-export function DistrictCanvas({ district, navigation, display, cues, route, room, overview, onStopChange, onSelect, bindRefresh }: Props) {
+function smoothstep(x: number, edge0: number, edge1: number) {
+  const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(0.0001, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+export function DistrictCanvas({
+  district,
+  navigation,
+  display,
+  cues,
+  route,
+  room,
+  overview,
+  onStopChange,
+  onSelect,
+  onCueSelect,
+  bindRefresh,
+  bindPrewarm,
+}: Props) {
   const [world, setWorld] = useState<"loading" | "ready" | "fallback">("loading");
   const [marker, setMarker] = useState<{ stop: number; label: string } | null>(null);
+  const [overviewPins, setOverviewPins] = useState<OverviewPin[]>([]);
   const surface = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const redraw = useRef<() => void>(undefined);
-  const read = useEffectEvent(() => ({ ...display, cues, overview, route, room }));
+  const currentLab = labStation(route);
+  const read = useEffectEvent(() => ({ ...display, labStation: currentLab, cues, overview, route, room }));
   const reportStop = useEffectEvent((stop: number) => onStopChange(stop));
   const selectStop = useEffectEvent((stop: number) => onSelect(stop));
+  const selectCue = useEffectEvent((targetRoom: number, cue: number) => onCueSelect(targetRoom, cue));
 
   useEffect(() => {
     redraw.current?.();
@@ -46,31 +69,67 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     let sections: HTMLElement[] = [];
     let lastRoute: string | undefined;
+    let lastLab: LabStationKey | null = null;
     let renderer: ReturnType<typeof createDistrictRenderer> | undefined;
-    let stopped = false, lost = false, visible = true, frame = 0;
-    let current = -1, homeChapter = -1, target = 0, stop = 0, overviewBlend = 0, shot = -1, sale = -1;
-    let last = 0, saleAt = -6, x = 0, y = 0, targetX = 0, targetY = 0;
+    let stopped = false;
+    let lost = false;
+    let frame = 0;
+    let current = -1;
+    let homeChapter = -1;
+    let target = 0;
+    let stop = 0;
+    let overviewBlend = 0;
+    let shot = -1;
+    let sale = -1;
+    let last = 0;
+    let saleAt = -6;
+    let cueAt = -6;
+    let lastCuesRef: Readonly<Record<number, number>> | undefined;
+    let x = 0;
+    let y = 0;
+    let targetX = 0;
+    let targetY = 0;
     let decisionAt = -6;
     let lastTraffic: DistrictDisplay["traffic"];
     let nearMarket = false;
-    let walk = 0, targetWalk = 0, interior = 0, landmark = 0;
-    let width = 1, height = 1, top = 0;
+    let walk = 0;
+    let targetWalk = 0;
+    let interior = 0;
+    let landmark = 0;
+    let width = 1;
+    let height = 1;
+    let top = 0;
     let lastMarker = "";
+    let lastOverviewKey = "";
     const viewport = view.parentElement!;
     let docked: HTMLElement | undefined;
+    let paintedChapter = -1;
+    let paintedReveal = "";
     let snapCamera = true;
     let lastJump = navigation.current.jump;
 
+    let flightId = 0;
+    let flightStartMs = 0;
+    const flightDurationMs = 1050;
+    let fromLab: LabStationKey | null = null;
+
     function render(time: number) {
       frame = 0;
-      if (!renderer || !visible || document.hidden) return;
+      if (!renderer || document.hidden) return;
       readPosition(false);
       const seconds = time / 1000;
+      const rawDt = last > 0 ? seconds - last : 0.016;
+      const dt = Math.min(0.08, Math.max(0.008, rawDt));
+      const overviewDt = Math.min(0.32, Math.max(0.008, rawDt));
       const state = read();
       const inMarket = current === districtIndex.market && !state.overview;
       if (inMarket && (!nearMarket || lastTraffic !== state.traffic)) decisionAt = seconds;
       nearMarket = inMarket;
       lastTraffic = state.traffic;
+      if (state.cues !== lastCuesRef) {
+        lastCuesRef = state.cues;
+        cueAt = seconds;
+      }
       if (state.round !== shot || (state.sold ?? -1) !== sale) {
         shot = state.round;
         sale = state.sold ?? -1;
@@ -79,30 +138,70 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       const jump = snapCamera || lastJump !== navigation.current.jump;
       snapCamera = false;
       lastJump = navigation.current.jump;
-      const speed = motion.matches || jump ? 1 : 1 - Math.exp(-Math.min(.1, seconds - last) * 6);
+
+      const flightElapsed = flightStartMs > 0 ? time - flightStartMs : flightDurationMs;
+      const flightProgress = motion.matches || flightStartMs === 0 ? 1 : Math.min(1, Math.max(0, flightElapsed / flightDurationMs));
+      const inFlight = !motion.matches && flightId > 0 && flightProgress < 1;
+
+      const speed = motion.matches || jump ? 1 : 1 - Math.exp(-Math.min(0.1, dt) * 7.2);
+      const overviewSpeed = motion.matches || jump ? 1 : 1 - Math.exp(-overviewDt * 11.5);
       last = seconds;
       const nextOverview = state.overview ? 1 : 0;
       const nextInterior = state.room === null ? 0 : 1;
       const nextLandmark = [0, -2.23, 2.25][state.cues[districtIndex.immersion] ?? 0] ?? 0;
-      stop += (target - stop) * speed;
-      overviewBlend += (nextOverview - overviewBlend) * speed;
-      interior += (nextInterior - interior) * speed;
+
+      if (inFlight || jump || motion.matches) {
+        stop = jump || inFlight ? target : stop + (target - stop) * speed;
+        interior = jump || inFlight ? nextInterior : interior + (nextInterior - interior) * speed;
+      } else {
+        stop += (target - stop) * speed;
+        interior += (nextInterior - interior) * speed;
+      }
+      overviewBlend += (nextOverview - overviewBlend) * overviewSpeed;
       walk += (targetWalk - walk) * speed;
       landmark += (nextLandmark - landmark) * speed;
       x += (targetX - x) * speed;
       y += (targetY - y) * speed;
+
+      if (state.room === null) present(stop);
       const age = seconds - saleAt;
       const elapsed = seconds - decisionAt;
-      const travelling = Math.abs(target - stop) > .008;
+      const cueAge = seconds - cueAt;
+      const travelling = inFlight || Math.abs(target - stop) > 0.008;
       view!.toggleAttribute("data-travelling", travelling);
-      renderer.draw({ ...state, stop, overview: overviewBlend, age, elapsed, now: seconds,
-        x, y, walk, interior, landmark, travelling, reduced: motion.matches });
-      const anchor = !state.overview && overviewBlend < .06 && Math.abs(stop - current) < .34
-        ? renderer.projectAnchor(current) : null;
+
+      renderer.draw({
+        ...state,
+        stop,
+        overview: overviewBlend,
+        age,
+        elapsed,
+        now: seconds,
+        dt,
+        x,
+        y,
+        walk,
+        interior,
+        landmark,
+        travelling,
+        reduced: motion.matches,
+        flightId,
+        flightProgress,
+        fromLab,
+      });
+
+      if (flightProgress >= 1 && flightStartMs > 0) {
+        flightStartMs = 0;
+      }
+
+      const panelAction = state.room === null && [districtIndex.library, districtIndex.workshop, districtIndex.welcome].includes(current);
+      const anchor =
+        !panelAction && !state.overview && !inFlight && overviewBlend < 0.06 && Math.abs(stop - current) < 0.34
+          ? renderer.projectAnchor(current, state.labStation)
+          : null;
       const button = anchor ? findAction(root, current) : null;
-      const label = button && !button.matches(":disabled") && !button.closest("[inert]")
-        ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
-      const markerKey = label ? current + ":" + label : "";
+      const label = button && !button.matches(":disabled") ? (button.dataset.worldLabel ?? button.textContent?.trim()) : "";
+      const markerKey = label ? `${current}:${state.labStation ?? ""}:${label}` : "";
       if (markerKey !== lastMarker) {
         lastMarker = markerKey;
         setMarker(label ? { stop: current, label } : null);
@@ -111,14 +210,47 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
         viewport.style.setProperty("--anchor-x", (anchor.x * width).toFixed(1) + "px");
         viewport.style.setProperty("--anchor-y", (anchor.y * height).toFixed(1) + "px");
       }
+
+      if (state.overview && overviewBlend > 0.56) {
+        const pins = renderer.projectOverviewAnchors();
+        const key = pins.map((p) => `${p.stop}:${Math.round(p.x * 100)},${Math.round(p.y * 100)}`).join("|");
+        if (key !== lastOverviewKey) {
+          lastOverviewKey = key;
+          setOverviewPins(pins);
+        }
+      } else if (lastOverviewKey !== "") {
+        lastOverviewKey = "";
+        setOverviewPins([]);
+      }
+
       root!.parentElement!.style.setProperty("--camera-x", motion.matches ? "0" : x.toFixed(3));
-      if (!motion.matches && (Math.abs(target - stop) + Math.abs(nextOverview - overviewBlend) +
-        Math.abs(nextInterior - interior) + Math.abs(targetWalk - walk) + Math.abs(nextLandmark - landmark) +
-        Math.abs(targetX - x) + Math.abs(targetY - y) > .004 || (inMarket && (sale >= 0 ? age < 4.15 : elapsed < 1.45)))) enqueue();
+      const speakingActive = state.labStation === "arena" && state.arena?.phase === "Speaking" && typeof state.arena.audioLevel === "number";
+      const creativeOrbitActive = state.labStation === "admack" && (state.creative?.layout ?? "Orbit") === "Orbit";
+      const socialIdleActive = !state.overview && (current === districtIndex.campus || current === districtIndex.welcome);
+
+      if (
+        !motion.matches &&
+        (inFlight ||
+          cueAge < 1.15 ||
+          Math.abs(target - stop) +
+            Math.abs(nextOverview - overviewBlend) +
+            Math.abs(nextInterior - interior) +
+            Math.abs(targetWalk - walk) +
+            Math.abs(nextLandmark - landmark) +
+            Math.abs(targetX - x) +
+            Math.abs(targetY - y) >
+            0.004 ||
+          (inMarket && (sale >= 0 ? age < 4.15 : elapsed < 1.45)) ||
+          speakingActive ||
+          creativeOrbitActive ||
+          socialIdleActive)
+      ) {
+        enqueue();
+      }
     }
 
     function enqueue() {
-      if (renderer && visible && !frame && !document.hidden) frame = requestAnimationFrame(render);
+      if (renderer && !frame && !document.hidden) frame = requestAnimationFrame(render);
     }
 
     function readPosition(requestFrame = true) {
@@ -126,10 +258,19 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       if (state.route !== lastRoute) {
         const flight = navigation.current.flyTo;
         const shouldFly = !!lastRoute && (flight === state.route || flight === state.route + "/");
-        snapCamera = !shouldFly;
+        if (shouldFly && !motion.matches) {
+          fromLab = lastLab;
+          flightId++;
+          flightStartMs = performance.now();
+          snapCamera = false;
+        } else {
+          snapCamera = !shouldFly;
+          flightStartMs = 0;
+        }
         navigation.current.flyTo = null;
         sections = state.room === null ? Array.from(root!.querySelectorAll<HTMLElement>(".district-chapter")) : [];
         lastRoute = state.route;
+        lastLab = state.labStation ?? null;
       }
       if (state.room !== null) {
         current = target = state.room;
@@ -143,39 +284,60 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       const local = top - root!.getBoundingClientRect().top;
       let chapter = 0;
       for (let i = 1; i < sections.length; i++) {
-        if (local + 3 >= sections[i].offsetTop) chapter = i;
+        if (local + 16 >= sections[i].offsetTop) chapter = i;
       }
       const start = sections[chapter].offsetTop;
       const next = sections[chapter + 1]?.offsetTop ?? start + height;
       const ratio = Math.max(0, (local - start) / Math.max(1, next - start));
       const previous = target;
-      const release = .64;
-      const obscured = motion.matches || chapter === sections.length - 1 ? 0 : Math.min(1, Math.max(0, (ratio - release) / .28));
-      sections[chapter].style.setProperty("--chapter-obscured", obscured.toFixed(3));
-      const landing = ratio <= release || chapter === sections.length - 1 ? sections[chapter] : undefined;
-      if (landing !== docked) {
-        if (docked) delete docked.dataset.docked;
-        if (landing) landing.dataset.docked = "";
-        docked = landing;
+      target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : smoothstep(ratio, .36, 1));
+      if (!renderer || motion.matches) present(chapter);
+      if (requestFrame && previous !== target) enqueue();
+    }
+
+    function present(progress: number) {
+      const chapter = Math.round(progress);
+      const reveal = (motion.matches ? 1 : 1 - smoothstep(Math.abs(progress - chapter), .10, .50)).toFixed(3);
+      const section = sections[chapter];
+      if (!section) return;
+      if (chapter !== paintedChapter && docked) {
+        delete docked.dataset.docked;
+        docked = undefined;
       }
-      target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : Math.max(0, Math.min(1, (ratio - release) / (1 - release))));
+      if (chapter !== paintedChapter || reveal !== paintedReveal) {
+        section.style.setProperty("--chapter-reveal", reveal);
+        paintedChapter = chapter;
+        paintedReveal = reveal;
+      }
+      if (reveal === "1.000" && docked !== section) {
+        section.dataset.docked = "";
+        docked = section;
+      }
       current = chapter;
       if (chapter !== homeChapter) {
         homeChapter = chapter;
         reportStop(chapter);
       }
-      if (requestFrame && previous !== target) enqueue();
     }
 
-    function scroll() { readPosition(); }
+    function scroll() {
+      top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
+      readPosition();
+    }
 
     function refresh() {
+      if (renderer && !document.hidden) {
+        cancelAnimationFrame(frame);
+        render(performance.now());
+      } else {
+        top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
       readPosition();
-      enqueue();
+      }
     }
 
     function restoreView() {
       navigation.current.flyTo = null;
+      flightStartMs = 0;
       snapCamera = true;
       const section = document.getElementById(location.hash.slice(1));
       if (read().room === null && section?.classList.contains("district-chapter")) {
@@ -189,6 +351,7 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       height = view!.clientHeight;
       top = Number.parseFloat(getComputedStyle(view!.parentElement!).top) || 0;
       if (width && height) renderer?.resize(width, height);
+      top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
       readPosition();
       enqueue();
     }
@@ -200,8 +363,9 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
     function move(event: PointerEvent) {
       if (event.pointerType !== "mouse" || !renderer) return;
       const cursor = point(event);
-      const hit = renderer.pick(...cursor);
-      canvas!.style.cursor = hit !== undefined && (hit !== current || read().overview) ? "pointer" : "";
+      const hit = renderer.pick(...cursor, !read().overview);
+      const interactiveSub = hit && hit.stop === current && (hit.book !== undefined || hit.sheet !== undefined);
+      canvas!.style.cursor = hit !== undefined && (hit.stop !== current || read().overview || interactiveSub) ? "pointer" : "";
       if (motion.matches || read().overview) return;
       targetX = cursor[0] * 2 - 1;
       targetY = cursor[1] * 2 - 1;
@@ -212,13 +376,23 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       enqueue();
     }
     function updateMotion() {
-      if (motion.matches) targetX = targetY = 0;
+      if (motion.matches) {
+        targetX = targetY = 0;
+        flightStartMs = 0;
+      }
+      top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
       readPosition();
       enqueue();
     }
     function pick(event: MouseEvent) {
-      const hit = renderer?.pick(...point(event));
-      if (hit !== undefined && (hit !== current || read().overview)) selectStop(hit);
+      const hit = renderer?.pick(...point(event), !read().overview);
+      if (!hit) return;
+      if (hit.stop === current && !read().overview) {
+        if (hit.book !== undefined) selectCue(districtIndex.library, hit.book);
+        else if (hit.sheet !== undefined) selectCue(districtIndex.workshop, hit.sheet);
+        return;
+      }
+      if (hit.stop !== current || read().overview) selectStop(hit.stop);
     }
     function fallback() {
       lost = true;
@@ -226,24 +400,30 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       frame = 0;
       renderer?.dispose();
       renderer = undefined;
+      bindPrewarm(undefined);
       setWorld("fallback");
     }
 
-    const intersection = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      enqueue();
-    });
     const observer = new ResizeObserver(resize);
     const actions = new MutationObserver((entries) => {
-      if (entries.some(({ target }) => {
-        const element = target instanceof HTMLElement ? target : target.parentElement;
-        return !!element?.closest(".district-panel, .world-workspace");
-      })) enqueue();
+      if (
+        entries.some(({ target }) => {
+          const element = target instanceof HTMLElement ? target : target.parentElement;
+          return !!element?.closest(".district-panel, .world-workspace");
+        })
+      ) {
+        enqueue();
+      }
     });
-    intersection.observe(view);
     observer.observe(view);
     observer.observe(root);
-    actions.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["disabled", "data-world-control", "inert"] });
+    actions.observe(root, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["disabled", "data-world-control", "inert"],
+    });
     window.addEventListener("scroll", scroll, { passive: true });
     window.addEventListener("popstate", restoreView);
     window.addEventListener("hashchange", restoreView);
@@ -254,24 +434,29 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
     canvas.addEventListener("click", pick);
     canvas.addEventListener("webglcontextlost", fallback);
     motion.addEventListener("change", updateMotion);
-    redraw.current = enqueue;
+    redraw.current = refresh;
     bindRefresh(refresh);
+    top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
     readPosition();
-    void import("../lib/district-renderer").then(({ createDistrictRenderer }) => {
-      if (stopped || lost) return;
-      renderer = createDistrictRenderer(canvas, enqueue);
-      readPosition(false);
-      stop = target;
-      interior = read().room === null ? 0 : 1;
-      resize();
-      cancelAnimationFrame(frame);
-      render(performance.now());
-      setWorld("ready");
-    }).catch(() => { if (!stopped) fallback(); });
+    void import("../lib/district-renderer")
+      .then(({ createDistrictRenderer }) => {
+        if (stopped || lost) return;
+        renderer = createDistrictRenderer(canvas, enqueue);
+        bindPrewarm((station) => renderer?.prewarmLab(station));
+        readPosition(false);
+        stop = target;
+        interior = read().room === null ? 0 : 1;
+        resize();
+        cancelAnimationFrame(frame);
+        render(performance.now());
+        setWorld("ready");
+      })
+      .catch(() => {
+        if (!stopped) fallback();
+      });
 
     return () => {
       stopped = true;
-      intersection.disconnect();
       observer.disconnect();
       actions.disconnect();
       cancelAnimationFrame(frame);
@@ -288,16 +473,52 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       motion.removeEventListener("change", updateMotion);
       redraw.current = undefined;
       bindRefresh(undefined);
+      bindPrewarm(undefined);
     };
-  }, [bindRefresh, district, navigation]);
+  }, [bindPrewarm, bindRefresh, district, navigation]);
 
-  return <div ref={surface} className="district-scene" data-world={world}>
-    <div className="district-standby" aria-hidden="true"><span /></div>
-    <div className="district-fallback" aria-hidden="true" />
-    <canvas ref={canvasRef} aria-hidden="true" />
-    <div className="district-vignette" aria-hidden="true" />
-    {world === "ready" && marker && !overview && (room === null || marker.stop === room) && <button type="button"
-      className="scene-control" data-scene-stop={marker.stop} aria-label={"On model: " + marker.label}
-      onClick={() => findAction(district.current, marker.stop)?.click()}><Plus size={13} aria-hidden /><span>{marker.label}</span></button>}
-  </div>;
+  return (
+    <div ref={surface} className="district-scene" data-world={world}>
+      <div className="district-standby" aria-hidden="true">
+        <span />
+      </div>
+      <div className="district-fallback" aria-hidden="true" />
+      <canvas ref={canvasRef} aria-hidden="true" />
+      <div className="district-vignette" aria-hidden="true" />
+      {world === "ready" && overview && overviewPins.length > 0 && (
+        <div className="overview-pins" aria-label="District landmarks">
+          {overviewPins.map((pin) => {
+            const stopMeta = districtStops[pin.stop];
+            return (
+              <button
+                key={stopMeta.id}
+                type="button"
+                className="overview-pin"
+                style={{ left: `${(pin.x * 100).toFixed(1)}%`, top: `${(pin.y * 100).toFixed(1)}%` }}
+                onClick={() => onSelect(pin.stop)}
+              >
+                <span>0{pin.stop + 1}</span>
+                {stopMeta.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {world === "ready" && marker && !overview && (room === null || marker.stop === room) && (
+        <button
+          type="button"
+          className="scene-control"
+          data-scene-stop={marker.stop}
+          aria-label={"On model: " + marker.label}
+          onClick={() => {
+            const button = findAction(district.current, marker.stop);
+            if (button && !button.closest("[inert]")) button.click();
+          }}
+        >
+          <Plus size={13} aria-hidden />
+          <span>{marker.label}</span>
+        </button>
+      )}
+    </div>
+  );
 }

@@ -59,7 +59,7 @@ test("dock selection and back restore immediately while a top link can fly", asy
     await expect(scene.getByRole("button", { name: "On model: View next landmark" })).toBeVisible();
     await expect(page.locator("body")).toHaveAttribute("data-camera-flights", "0");
     await page.goBack();
-    await expect(scene.getByRole("button", { name: "On model: Browse next programme" })).toBeVisible();
+    await expect(page.locator("#district-library")).toHaveAttribute("data-current", "true");
     await expect(page.locator("body")).toHaveAttribute("data-camera-flights", "0");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Community" }).click();
     await expect(page).toHaveURL(/community\/$/);

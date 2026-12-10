@@ -29,6 +29,26 @@ const routes: [Room, string[]][] = [
   ["campus", ["community"]],
 ];
 
+export const labStations = [
+  { key: "workshop", label: "Workshop", name: "Project Workshop", href: "/experiences/" },
+  { key: "arena", label: "Speaking", name: "Speaking Arena", href: "/experiences/speak/" },
+  { key: "market", label: "Market", name: "Janpath Market", href: "/experiences/market/" },
+  { key: "pitch", label: "Pitch", name: "Business Pitch Studio", href: "/experiences/pitch/" },
+  { key: "admack", label: "AdMack", name: "AdMack Creative Studio", href: "/experiences/admack/" },
+] as const;
+
+export type LabStationKey = typeof labStations[number]["key"];
+
+export function labStation(pathname: string): LabStationKey | null {
+  const path = pathname.replace(/^\/|\/$/g, "");
+  if (path === "experiences") return "workshop";
+  if (path === "experiences/speak") return "arena";
+  if (path === "experiences/market") return "market";
+  if (path === "experiences/pitch") return "pitch";
+  if (path === "experiences/admack") return "admack";
+  return null;
+}
+
 export function districtRoom(pathname: string) {
   const path = pathname.replace(/^\/|\/$/g, "");
   const room = routes.find(([, entries]) => entries.some((entry) => path === entry || path.startsWith(entry + "/")));

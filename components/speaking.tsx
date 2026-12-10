@@ -9,7 +9,7 @@ import { activity } from "../lib/local";
 import { randomDifferent, topics, type TopicCategory } from "../lib/prompts";
 import { delivery } from "../lib/speech-metrics";
 import { clockText } from "../lib/timer";
-import { useDistrictCue } from "./district-site";
+import { useDistrictCue, useLabTelemetry } from "./district-site";
 
 type Phase = "Setup" | "Countdown" | "Speaking" | "Paused" | "Finished";
 type Recognition = {
@@ -39,6 +39,7 @@ function closeRecognition(recognition: Recognition | null) {
 
 export function Speaking() {
   const setCue = useDistrictCue();
+  const updateLab = useLabTelemetry();
   const [room, setRoom] = useState(0);
   const [category, setCategory] = useState<TopicCategory>("Reflection");
   const [prompt, setPrompt] = useState<string>(initialPrompt);
@@ -46,9 +47,21 @@ export function Speaking() {
   const [duration, setDuration] = useState(30);
   const [language, setLanguage] = useState("");
   const [phase, setPhase] = useState<Phase>("Setup");
+  const [liveAudioLevel, setLiveAudioLevel] = useState<number | undefined>(undefined);
+  const activeTopic = custom.trim() || prompt;
   useEffect(() => {
     setCue(districtIndex.arena, phase === "Speaking" || phase === "Countdown" ? 1 : phase === "Finished" ? 2 : 0);
   }, [phase, setCue]);
+  useEffect(() => {
+    updateLab({
+      arena: {
+        room,
+        phase,
+        prompt: activeTopic,
+        audioLevel: phase === "Speaking" ? liveAudioLevel : undefined,
+      },
+    });
+  }, [room, phase, activeTopic, liveAudioLevel, updateLab]);
   const [left, setLeft] = useState(30);
   const [count, setCount] = useState(0);
   const [status, setStatus] = useState(setupStatus);
@@ -139,6 +152,7 @@ export function Speaking() {
     currentTranscript.current = "";
     trackEnded.current = false;
     setTranscript("");
+    setLiveAudioLevel(undefined);
     setSummary(null);
     setMessage("");
     let nextStatus = "Timer-only practice. Audio and transcript metrics are unavailable.";
@@ -194,6 +208,7 @@ export function Speaking() {
     audio.current?.stream.getTracks().forEach((track) => { track.enabled = false; });
     haltRecognition();
     setTranscript(finalTranscript.current);
+    setLiveAudioLevel(undefined);
     setMeter([]);
     phaseTo("Paused");
   }
@@ -203,6 +218,7 @@ export function Speaking() {
     audio.current = null;
     closeAudio(active);
     setLeft(duration);
+    setLiveAudioLevel(undefined);
     setSummary(null);
     setTranscript("");
     setStatus(setupStatus);
@@ -223,6 +239,7 @@ export function Speaking() {
     const artifact = [topic, text, `Detected activity: ${metrics.seconds?.toFixed(1) ?? "Unavailable"} s`, `Detected pauses: ${metrics.pauses ?? "Unavailable"}`, `Recognized fillers: ${metrics.filler?.map(([word, n]) => word + " × " + n).join(", ") || (metrics.filler ? "None recognized" : "Unavailable")}`].join("\n");
     const record = activity("Speaking", topic, text, artifact);
     setSummary({ ...metrics, elapsed, id: record.id, date: record.date, title: topic });
+    setLiveAudioLevel(undefined);
     setMeter([]);
   }
 
@@ -246,7 +263,10 @@ export function Speaking() {
       audio.current.analyser.getFloatTimeDomainData(wave);
       const rms = Math.sqrt(wave.reduce((sum, value) => sum + value ** 2, 0) / wave.length);
       samples.current.push(rms);
-      if (!document.hidden) setMeter((values) => [...values.slice(-numBars + 1), rms]);
+      if (!document.hidden) {
+        setLiveAudioLevel(rms);
+        setMeter((values) => [...values.slice(-numBars + 1), rms]);
+      }
     }, 90);
     return () => window.clearInterval(interval);
     // The prompt, duration and transcription settings are locked during a session.
@@ -322,8 +342,8 @@ export function Speaking() {
             {room >= 2 && <path d="M38 250V95h564v155M70 250V122h500v128M109 250v-99h422v99" />}
             {room >= 3 && <path d="M0 205l111-60M640 205l-111-60M20 250l181-123M620 250L439 127" />}
           </g>
-          {Array.from({ length: room + 2 }, (_, index) => <ellipse key={index} cx="320" cy={380 - index * 28} rx={290 - index * 23} ry={31 - index * 2} fill="none" stroke="#c6e8fa54" strokeWidth="2" />)}
-          {room > 0 && Array.from({ length: room * 8 }, (_, index) => <circle key={index} cx={52 + (index * 79) % 545} cy={245 + (index * 41) % 144} r={2 + index % 3} fill="#ffdd85" opacity=".46" />)}
+          {Array.from({ length: room + 2 }, (_, index) => <ellipse key={`ring-${index}`} cx="320" cy={380 - index * 28} rx={290 - index * 23} ry={31 - index * 2} fill="none" stroke="#c6e8fa54" strokeWidth="2" />)}
+          {room > 0 && Array.from({ length: room * 8 }, (_, index) => <circle key={`seat-${index}`} cx={52 + (index * 79) % 545} cy={245 + (index * 41) % 144} r={2 + index % 3} fill="#ffdd85" opacity=".46" />)}
         </svg>
         <div className="mono">{rooms[room]}</div><h2 style={{ color: "inherit" }}>{topic}</h2>
         <div className="timelabel" aria-label={phase === "Countdown" ? `${count} seconds to start` : clockText(left)}>{phase === "Countdown" ? count : clockText(left)}</div>

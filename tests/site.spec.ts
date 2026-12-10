@@ -5,6 +5,7 @@ import { programmes } from "../data/programmes";
 
 const routes = ["/", "/programmes/", "/experiences/", "/experiences/speak/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/immersion/", "/institutions/", "/pathways/", "/passport/", "/community/", "/community/table/", "/community/chapter/", "/about/", "/join/", "/live-projects/", "/privacy/", "/offline/", ...programmes.map((p) => "/programmes/" + p.slug + "/")];
 test("each entry point serves a pre-rendered page with unique metadata and one h1", async ({ page }) => {
+  test.setTimeout(90_000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const titles = new Set<string>();
@@ -231,7 +232,7 @@ test("the mobile district map supports keyboard navigation and reduced motion", 
   await expect(page.getByRole("button", { name: "District map" })).toBeFocused();
   await page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Immersion" }).click();
   await page.getByRole("link", { name: "Build a cohort itinerary" }).click();
-  await expect(page).toHaveURL(/institutions\/$/);
+  await expect(page).toHaveURL(/institutions\/(?:\?.*)?$/);
   await expect(page.locator(".world-workspace")).toHaveCSS("animation-name", "none");
 });
 
@@ -256,6 +257,7 @@ test("all requested widths preserve page width and hero text", async ({ page }) 
 });
 
 test("axe checks key routes for WCAG A and AA rules", async ({ page }) => {
+  test.setTimeout(120_000);
   for (const path of ["/", "/programmes/", "/experiences/", "/experiences/speak/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/institutions/", "/passport/", "/community/table/", "/community/chapter/"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

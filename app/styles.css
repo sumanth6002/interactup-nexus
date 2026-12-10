@@ -144,7 +144,7 @@ legend {font-weight:750;padding-inline:.35rem}
 .route-index h3 {font-family:var(--sans);font-size:1.14rem;letter-spacing:0;font-weight:750;color:var(--cherry);margin-bottom:.15rem}
 .route-index p {font-size:.94rem}
 .timelabel {font-size:clamp(4rem,12vw,9rem);font-family:var(--mono);letter-spacing:-.12em;line-height:1}
-.tool-layout {display:grid;grid-template-columns:minmax(260px,.76fr) minmax(0,1.24fr);gap:clamp(1rem,3vw,3rem);align-items:start}
+.tool-layout {display:grid;grid-template-columns:minmax(290px,.84fr) minmax(0,1.16fr);gap:clamp(1rem,3vw,3rem);align-items:start}
 .tool-layout .panel .actions {margin-top:.3rem}
 .receipt {background:var(--butter);color:var(--cherry);border-top:3px solid currentColor;padding:clamp(1.2rem,4vw,3rem);animation:receipt-in 370ms var(--ease) both;transform-origin:top center}
 @keyframes receipt-in {from {clip-path:inset(0 0 95% 0)}to {clip-path:inset(0)}}
@@ -165,7 +165,9 @@ legend {font-weight:750;padding-inline:.35rem}
 .teleprompter h2 {color:inherit;overflow-wrap:anywhere}
 .teleprompter .actions {margin:0}
 .teleprompter:fullscreen {width:100%;height:100%;overflow:auto;padding:7vw;align-content:center}
-.teleprompter.is-presenting {position:fixed;inset:0;z-index:30;overflow:auto;align-content:center;padding:clamp(1rem,7vw,7rem)}
+.teleprompter.is-presenting {position:fixed;inset:0;z-index:9999;overflow:auto;align-content:center;padding:clamp(1.4rem,6vw,5.5rem);background:radial-gradient(ellipse at 20% 20%,#4d1832 0%,#26101e 65%,#190d16 100%);color:var(--snow)}
+.teleprompter-top {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;width:100%}
+.teleprompter-clock {color:var(--butter);font-size:1.15rem;font-weight:700;padding:.28rem .68rem;border:1px solid #ffdd8555;border-radius:.3rem}
 .teleprompter blockquote {font:clamp(1.75rem,4.8vw,4.5rem)/1.08 var(--serif);white-space:pre-wrap;overflow-wrap:anywhere}
 .poster-canvas {width:100%;height:auto;max-height:590px;object-fit:contain;display:block}
 .campaign-proof {position:sticky;top:5.4rem}

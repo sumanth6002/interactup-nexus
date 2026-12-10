@@ -1,6 +1,14 @@
 import { districtIndex } from "./district-stops";
 import { createJanpathShoppers } from "./janpath-shoppers";
 import { createJanpathStreet } from "./janpath-street";
+import {
+  buildCampusCommunity,
+  buildDelhiCourtyard,
+  buildLibraryScene,
+  buildWelcomeLounge,
+  buildWorkshopScene,
+  type PropHelpers,
+} from "./district-props";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -23,8 +31,8 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   const bark = standard("#613423", .16, .66);
   const warm = new THREE.MeshBasicMaterial({ color: "#ffcc7e" });
   const block = new RoundedBoxGeometry(1, 1, 1, 2, .09);
-  const cylinder = new THREE.CylinderGeometry(.5, .5, 1, 20);
-  const sphere = new THREE.SphereGeometry(.5, 12, 9);
+  const cylinder = new THREE.CylinderGeometry(.5, .5, 1, 14);
+  const sphere = new THREE.SphereGeometry(.5, 10, 7);
 
   function mount(parent: THREE.Object3D, geometry: THREE.BufferGeometry, material: THREE.Material,
     size: [number, number, number], at: [number, number, number]) {
@@ -489,6 +497,18 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   }
   const landmarkMaterials = [gate, connaught, janpath].map(landmarkPalette);
 
+  const propHelpers: PropHelpers = {
+    box,
+    drum,
+    mount,
+    standard,
+    wire,
+    materials: { brass, ink, wine, cream, blue, stone, bark, timber, warm },
+    geometries: { sphere },
+  };
+
+  buildDelhiCourtyard(immersion, propHelpers);
+
   const commons = displays[districtIndex.campus];
   drum(commons, rug, [4.44, .026, 4.44], [0, .075, -.28]);
   drum(commons, ink, [.65, .085, .65], [0, .15, -.28]);
@@ -514,6 +534,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     box(commons, cream, [.32, .026, .26], [Math.cos(angle) * .79, .962, Math.sin(angle) * .79 - .28]).rotation.y = -angle;
     if (i % 2 === 0) illuminatedSeats.push(upholstery);
   }
+  const campusCommunity = buildCampusCommunity(commons, propHelpers);
   const screen = new THREE.Group();
   screen.position.set(-2.78, .12, -1.83); screen.rotation.y = .59; commons.add(screen);
   for (const x of [-.52, .52]) box(screen, brass, [.042, 1.94, .073], [x, 1, 0]);
@@ -524,64 +545,10 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   }
 
   const workshop = displays[districtIndex.workshop];
-  box(workshop, ink, [4.55, 2.37, .2], [0, 1.53, -1.02]);
-  box(workshop, brass, [4.75, .17, .3], [0, 2.78, -1]);
-  for (const x of [-2.24, 2.24]) box(workshop, brass, [.17, 2.64, .31], [x, 1.39, -1]);
-  for (let row = 0; row < 5; row++) for (let column = 0; column < 15; column++) {
-    const peg = drum(workshop, row === 3 ? stone : brass, [.046, .035, .046], [-1.91 + column * .273, .71 + row * .367, -.895]);
-    peg.rotation.x = Math.PI / 2;
-    peg.castShadow = false;
-  }
-  const cuttingMat = standard("#416760", .07, .87);
-  const workSamples = new THREE.Group();
-  workSamples.position.set(.40, 1.12, .37); workshop.add(workSamples);
-  box(workSamples, cuttingMat, [1.61, .019, .85], [0, 0, 0]);
-  for (let i = 1; i < 12; i++) box(workSamples, cream, [.006, .003, .83], [-.8 + i * .134, .013, 0]).castShadow = false;
-  for (let i = 1; i < 6; i++) box(workSamples, cream, [1.60, .003, .005], [0, .013, -.42 + i * .14]).castShadow = false;
-  accents[districtIndex.workshop] = [wine, blue, cream].map((mat, i) => {
-    const prototype = new THREE.Group(); workSamples.add(prototype);
-    box(prototype, mat, [.53, .06, .36], [0, .043, 0]).rotation.y = (i - 1) * .19;
-    for (let j = 0; j <= i; j++) box(prototype, brass, [.057, .13, .073], [j * .14 - .12, .114, .017]).rotation.z = j * .12;
-    return prototype;
-  });
-  box(workshop, timber, [4.75, .18, 1.46], [0, 1.02, .34]);
-  for (const x of [-2.09, 2.09]) {
-    box(workshop, brass, [.17, .95, 1.05], [x, .53, .34]);
-    drum(workshop, ink, [.22, .11, .22], [x, .10, .82]);
-  }
-  for (const [i, mat] of [cream, blue, wine].entries()) {
-    box(workshop, mat, [.46, .56, .034], [-1.38 + i * .69, 1.99 + i % 2 * .14, -.846]).rotation.z = (i - 1) * .14;
-    box(workshop, brass, [.10, .093, .046], [-1.38 + i * .69, 2.27 + i % 2 * .14, -.816]);
-  }
-  drum(workshop, brass, [.25, .14, .25], [-1.29, 1.196, .44]);
-  drum(workshop, ink, [.14, .143, .14], [-1.29, 1.198, .44]);
-  box(workshop, ink, [.27, .25, .34], [1.80, 1.20, .74]);
-  box(workshop, brass, [.55, .05, .29], [1.80, 1.27, .79]);
-  for (const x of [1.65, 1.96]) box(workshop, stone, [.08, .11, .31], [x, 1.31, .8]);
-  const lamp = wire(workshop, ink, [[1.86, 1.08, -.51], [1.77, 1.73, -.55], [1.46, 2.34, -.57], [1.1, 2.34, -.48]], .037);
-  const hood = lamp.getPoint(1);
-  drum(workshop, brass, [.45, .18, .40], [hood.x, hood.y, hood.z]);
-  drum(workshop, warm, [.32, .018, .31], [hood.x, hood.y - .096, hood.z]).castShadow = false;
+  const workshopScene = buildWorkshopScene(workshop, propHelpers);
 
   const library = displays[districtIndex.library];
-  for (const x of [-2.27, 0, 2.27]) box(library, brass, [.12, 2.91, .68], [x, 1.51, -.78]);
-  box(library, ink, [4.5, 2.77, .1], [0, 1.53, -1.08]);
-  for (let shelf = 0; shelf < 4; shelf++) {
-    const y = .39 + shelf * .72;
-    box(library, timber, [4.65, .095, .75], [0, y, -.74]);
-    box(library, warm, [4.45, .017, .02], [0, y - .04, -.35]);
-    if (shelf === 3) continue;
-    for (let i = 0; i < 16; i++) {
-      const height = .27 + (i * 3 + shelf * 2) % 7 * .045;
-      const x = -2.12 + i * .276 + (i >= 8 ? .12 : 0);
-      box(library, [wine, cream, blue, stone][(i + shelf * 3) % 4], [.182, height, .33], [x, y + .055 + height / 2, -.65]).rotation.z = i % 5 === 0 ? -.09 : 0;
-      box(library, cream, [.12, .025, .011], [x, y + height * .74, -.48]).castShadow = false;
-    }
-  }
-  drum(library, ink, [1.94, .18, 1.94], [0, .16, 1.39]);
-  drum(library, brass, [.24, .51, .24], [0, .4, 1.39]);
-  drum(library, timber, [1.39, .12, 1.39], [0, .68, 1.39]);
-  for (const side of [-1, 1]) box(library, cream, [.34, .054, .47], [side * .17, .77, 1.34]).rotation.z = side * .13;
+  const libraryScene = buildLibraryScene(library, propHelpers);
 
   const welcome = displays[districtIndex.welcome];
   const wall = standard("#3d4549", .18, .69);
@@ -613,13 +580,6 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   drum(desk, brass, [.052, .34, .052], [1.46, 1.31, .43]);
   drum(desk, cream, [.39, .18, .38], [1.46, 1.51, .43]);
   drum(desk, warm, [.30, .026, .29], [1.46, 1.425, .43]).castShadow = false;
-  accents[districtIndex.welcome] = [blue, wine, cream].map((mat, i) => {
-    const group = new THREE.Group(); welcome.add(group);
-    box(group, ink, [.61, .067, .40], [-.83, 1.15, .47]);
-    box(group, mat, [.49, .04, .28], [-.83, 1.191, .48]).rotation.y = (i - 1) * .16;
-    box(group, warm, [.19, .011, .021], [-.83, 1.216, .46]).castShadow = false;
-    return group;
-  });
   for (const x of [-2.52, 2.52]) {
     drum(welcome, stone, [.49, .42, .49], [x, .27, -.3]);
     const plant = standard("#4e736d", .1, .78);
@@ -628,6 +588,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
       leafMesh.rotation.z = (leaf - 2) * -.27;
     }
   }
+  const welcomeLounge = buildWelcomeLounge(welcome, propHelpers);
 
   const route = new THREE.CatmullRomCurve3(locations.map(([x, , z]) => new THREE.Vector3(x + 3.1, -.12, z)));
   const rail = new THREE.TubeGeometry(route, 170, .035, 5, false);
@@ -651,9 +612,36 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     item.userData.stop = index; scene.add(item);
     return item;
   });
-  const dynamic = new Set<THREE.Object3D>([...goods.flat(), ...visitors.map(({ person }) => person), ...Object.values(accents).flat()]);
+  const dynamic = new Set<THREE.Object3D>([
+    ...goods.flat(),
+    ...visitors.map(({ person }) => person),
+    ...Object.values(accents).flat(),
+    ...libraryScene.dynamic,
+    ...workshopScene.dynamic,
+    ...campusCommunity.dynamic,
+    ...welcomeLounge.dynamic,
+  ]);
   for (const display of displays) batchStaticDetails(display, dynamic);
-  return { displays, marketStreet, track, goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats };
+  return {
+    displays,
+    marketStreet,
+    track,
+    goods,
+    visitors,
+    pickTargets,
+    subTargets: [...libraryScene.subTargets, ...workshopScene.subTargets],
+    libraryScene,
+    workshopScene,
+    campusCommunity,
+    welcomeLounge,
+    light,
+    arenaLight,
+    route,
+    beacon,
+    accents,
+    landmarkMaterials,
+    illuminatedSeats,
+  };
 }
 
 function landmarkPalette(landmark: THREE.Group) {
@@ -670,7 +658,7 @@ function landmarkPalette(landmark: THREE.Group) {
   return Array.from(palette.values());
 }
 
-function batchStaticDetails(room: THREE.Group, dynamic: Set<THREE.Object3D>) {
+export function batchStaticDetails(room: THREE.Group, dynamic: Set<THREE.Object3D>) {
   const batches = new Map<string, THREE.Mesh[]>();
   function collect(parent: THREE.Object3D) {
     for (const child of parent.children) {
