@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { CashChart } from "./cash-chart";
 import { Action, Field, Note, Stat } from "./primitives";
 import { activity } from "../lib/local";
-import { discover, negotiate, newMarket, products, purchase, segments, selectProduct, startCredits, trade, unitCost } from "../lib/market";
+import { demand, discover, negotiate, newMarket, products, purchase, segments, selectProduct, startCredits, trade, unitCost } from "../lib/market";
 import { useDistrictDisplay } from "./district-site";
 
 export function Market() {
@@ -19,9 +19,12 @@ export function Market() {
   const product = products[game.product];
   const validPrice = Number.isInteger(+price) && +price >= 1 && +price <= 100;
   const validQuantity = Number.isInteger(+quantity) && +quantity >= 1 && +quantity <= 30 && +quantity * unitCost(game) <= game.cash;
+  const currentStock = game.stock[game.product];
+  const buyers = !done && validPrice ? Math.min(currentStock, demand(game, +price)) : 0;
   useEffect(() => {
-    setDisplay({ good: game.product, round: game.round, sold, stock: game.stock[game.product] + (sold ?? 0) });
-  }, [game.product, game.round, game.stock, sold, setDisplay]);
+    setDisplay({ good: game.product, round: game.round, sold, stock: currentStock + (sold ?? 0),
+      traffic: { visitors: done && sold === null ? 0 : 8, buyers: sold ?? buyers } });
+  }, [game.product, game.round, currentStock, sold, done, buyers, setDisplay]);
   function sell() {
     const next = trade(game, +price);
     if (next === game) return;
@@ -52,7 +55,7 @@ export function Market() {
           <button className="action action--outline" disabled={!validQuantity}>Buy stock{validQuantity ? ` · ${+quantity * unitCost(game)} credits` : ""}</button>
         </form>
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (validPrice) sell(); }}>
-          <Field label="Selling price (credits)"><input type="number" min={1} max={100} step={1} value={price} onChange={(e) => setPrice(e.target.value)} required /></Field>
+          <Field label="Selling price (credits)"><input type="number" min={1} max={100} step={1} value={price} onChange={(e) => { setPrice(e.target.value); setSold(null); }} required /></Field>
           <button className="action action--primary" data-world-control={districtIndex.market} disabled={!validPrice}>Run trading round</button>
         </form>
       </>}

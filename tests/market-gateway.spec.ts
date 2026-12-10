@@ -6,6 +6,8 @@ test("the homepage market fits and completes a three-round run on touch screens"
     try {
       const page = await context.newPage();
       await page.goto("/#district-market");
+      const segment = await page.request.get("/experiences/market/__next.experiences.market.__PAGE__.txt");
+      expect(segment.ok()).toBe(true);
       const market = page.locator(".market-ticket-ui");
       await expect(page.getByRole("heading", { name: "Run the market." })).toBeInViewport();
       await expect(market.locator("[data-market-cash]")).toHaveText("360 cr");
@@ -17,11 +19,16 @@ test("the homepage market fits and completes a three-round run on touch screens"
       expect(box?.y).toBeGreaterThan(0);
       expect(box!.y + box!.height).toBeLessThan(dock!.y);
       const stationScroll = await page.evaluate(() => scrollY);
+      const response = market.locator(".market-live");
+      await market.getByRole("slider").fill("65");
+      await expect(response).toContainText("Shoppers walk past");
       await market.getByRole("button", { name: /Street sign/ }).tap();
       await expect(sell).toContainText("124 cr setup");
       await market.getByRole("slider").fill("23");
+      await expect(response).toContainText("Shoppers gather at your counter");
       await sell.tap();
-      await expect(market.getByRole("status")).toContainText("8 of 8 sold.");
+      await expect(response).toContainText("8 of 8 sold.");
+      await expect(response).toContainText("6 left without buying.");
       await expect(market.locator("[data-market-cash]")).toHaveText("420 cr");
       expect(await page.evaluate(() => scrollY)).toBe(stationScroll);
 

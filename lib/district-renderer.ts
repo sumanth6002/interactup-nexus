@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { createDistrictModels, locations } from "./district-models";
 import { districtIndex } from "./district-stops";
+import type { StallDemand } from "./district-market";
+import { drawJanpathShoppers } from "./janpath-shoppers";
 
-export type DistrictDisplay = { round: number; good: number; sold: number | null; stock?: number };
+export type DistrictDisplay = { round: number; good: number; sold: number | null; stock?: number; traffic?: StallDemand };
 type Frame = DistrictDisplay & {
   stop: number; x: number; y: number; age: number; overview: number; reduced: boolean; interior: number; walk: number; landmark: number;
-  travelling: boolean;
+  travelling: boolean; now: number; elapsed: number;
   cues: Readonly<Record<number, number>>;
 };
 
@@ -64,7 +66,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     scene.add(shadow);
   }
 
-  const { goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats } =
+  const { displays, marketStreet, track, goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats } =
     createDistrictModels(scene, onAssetReady);
   const look = new THREE.Vector3();
   const aim = new THREE.Vector3();
@@ -75,7 +77,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     [districtIndex.library]: [-.12, 1.03, 1.21],
     [districtIndex.workshop]: [.62, 1.30, .60],
     [districtIndex.arena]: [.12, 1.91, -.05],
-    [districtIndex.market]: [.8, 1.48, 1.44],
+    [districtIndex.market]: [.25, 2.07, 1.40],
     [districtIndex.immersion]: [0, .59, 1.42],
     [districtIndex.campus]: [0, 1.66, -.32],
     [districtIndex.welcome]: [.30, 1.24, .64],
@@ -86,6 +88,43 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   let shadowStock: number | undefined, shadowCues: Frame["cues"] | undefined;
   let litLandmark: number | undefined, litSeat: number | undefined, mic: number | undefined;
   const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
+  const marketLighting = ["#e6af8f", "#e6a985", "#a381a9"].map((color) => new THREE.Color(color));
+  const districtLighting = new THREE.Color("#ffcc9b");
+  const backdrop = new THREE.Color("#211823");
+  const streetSky = new THREE.Color("#533949");
+  let insideMarket = false;
+  let cartRequested = false;
+  let disposed = false;
+
+  async function loadMarketCart(street: THREE.Group) {
+    try {
+      const { GLTFLoader } = await import("three/addons/loaders/GLTFLoader.js");
+      const { scene: cart } = await new GLTFLoader().loadAsync("/media/janpath-textile-cart.glb");
+      if (disposed) return;
+      const bounds = new THREE.Box3().setFromObject(cart);
+      const center = bounds.getCenter(new THREE.Vector3());
+      const scale = 1.41 / (bounds.max.y - bounds.min.y);
+      cart.scale.setScalar(scale);
+      cart.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
+      cart.traverse((part) => {
+        if (part instanceof THREE.Mesh) {
+          if (!part.geometry.hasAttribute("normal")) part.geometry.computeVertexNormals();
+          part.castShadow = true;
+          part.receiveShadow = true;
+        }
+      });
+      const handcart = new THREE.Group();
+      handcart.position.set(-2.87, .06, -.61);
+      handcart.rotation.y = .49;
+      handcart.add(cart);
+      street.add(handcart);
+      canvas.dataset.marketCart = "meshy";
+      renderer.shadowMap.needsUpdate = true;
+      onAssetReady();
+    } catch {
+      // Keep the market playable if the optional street prop is unavailable.
+    }
+  }
 
   function resize(w: number, h: number) {
     width = w; height = h; narrow = w <= 820;
@@ -103,24 +142,51 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     const centerX = THREE.MathUtils.lerp(x, nextX, t);
     const centerZ = THREE.MathUtils.lerp(z, nextZ, t);
     const delhi = 1 - THREE.MathUtils.smoothstep(Math.abs(stop - districtIndex.immersion), 0, .65);
+    const marketView = (1 - THREE.MathUtils.smoothstep(Math.abs(stop - districtIndex.market), 0, .48)) * (1 - frame.overview);
+    const streetVisible = marketView > .55;
+    if (streetVisible !== insideMarket) {
+      insideMarket = streetVisible;
+      const street = marketStreet();
+      street.visible = insideMarket;
+      if (insideMarket && !cartRequested) {
+        cartRequested = true;
+        void loadMarketCart(street);
+      }
+      track.visible = grid.visible = ground.visible = !insideMarket;
+      displays.forEach((display, index) => { display.visible = !insideMarket || index === districtIndex.market; });
+      renderer.shadowMap.needsUpdate = true;
+    }
     activeLandmark = frame.landmark;
     const pan = frame.landmark * delhi * .60;
     look.set(centerX + pan, 1.18 + frame.walk * .36 + delhi * .25, centerZ);
     const distance = (narrow ? 17.25 : 11.5) + frame.interior * ((narrow ? 1.4 : 2.95) - frame.walk * 2.95) +
       delhi * (narrow ? 2.15 : 1.2);
     position.set(centerX + side + frame.x * .62 + pan, 5.45 + frame.y * .45 + frame.interior * (1.35 - frame.walk * 1.64), centerZ + distance);
+    const marketX = locations[districtIndex.market][0];
+    const marketZ = locations[districtIndex.market][2];
+    aim.set(marketX - .25, narrow ? 1.28 : 1.66, marketZ -.38);
+    desired.set(marketX + (narrow ? .24 : 1.48) + frame.x * .4,
+      (narrow ? 5.3 : 3.37) + frame.y * .30 + frame.walk * .45,
+      marketZ + (narrow ? 16.3 : 9.75) - frame.walk * 1.25);
+    look.lerp(aim, marketView);
+    position.lerp(desired, marketView);
     aim.set(-4.6, 0, -16);
     desired.set(narrow ? 6 : 30, narrow ? 37 : 29, narrow ? 51 : 25);
     const blend = frame.overview;
     look.lerp(aim, blend);
     position.lerp(desired, blend);
-    const shiftX = narrow ? -.035 * blend : THREE.MathUtils.lerp(.185 + frame.interior * .115, 0, blend);
-    const shiftY = narrow ? THREE.MathUtils.lerp(.199 + frame.interior * .117, 0, blend) : THREE.MathUtils.lerp(.008, -.045, blend);
+    const shiftX = narrow ? -.035 * blend : THREE.MathUtils.lerp(.185 + frame.interior * .115, .18, marketView) * (1 - blend);
+    const shiftY = narrow
+      ? THREE.MathUtils.lerp(THREE.MathUtils.lerp(.199 + frame.interior * .117, .232 + frame.interior * .06, marketView), 0, blend)
+      : THREE.MathUtils.lerp(.008, -.045, blend);
     camera.setViewOffset(width, height, width * shiftX, height * shiftY, width, height);
     camera.position.copy(position);
     camera.lookAt(look);
-    fog.density = THREE.MathUtils.lerp(.027, .012, blend);
-    beacon.visible = frame.travelling && !frame.reduced && blend < .075 && Math.abs(stop - Math.round(stop)) > .09;
+    fog.density = THREE.MathUtils.lerp(THREE.MathUtils.lerp(.027, .012, blend), .035, marketView);
+    fog.color.copy(backdrop).lerp(streetSky, marketView);
+    (scene.background as THREE.Color).copy(fog.color);
+    key.color.copy(districtLighting).lerp(marketLighting[Math.min(frame.round, 2)], marketView);
+    beacon.visible = !insideMarket && frame.travelling && !frame.reduced && blend < .075 && Math.abs(stop - Math.round(stop)) > .09;
     if (beacon.visible) {
       route.getPoint(stop / (locations.length - 1), beacon.position);
       beacon.position.y += .115;
@@ -131,22 +197,15 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       goods[product].forEach((item, i) => {
         const stock = frame.stock ?? goods[product].length;
         const bought = frame.sold !== null && i >= stock - frame.sold;
-        const exit = bought ? THREE.MathUtils.smoothstep(age - .31 - i * .055, 0, .54) : 0;
+        const exit = bought ? THREE.MathUtils.smoothstep(age - 1.25 - (stock - i - 1) * .076, 0, .30) : 0;
         item.visible = product === frame.good && i < stock && exit < 1;
         if (!item.visible) return;
         item.position.y = 1.28 + exit * .62;
         item.scale.setScalar(1 - exit * .92);
       });
     }
-    visitors.forEach((person, i) => {
-      const arrival = age - i * .07;
-      person.visible = frame.sold !== null && i < Math.min(frame.sold, visitors.length) && arrival > 0 && arrival < 2.35;
-      if (!person.visible) return;
-      const walk = THREE.MathUtils.smoothstep(arrival, 0, .65) * (1 - THREE.MathUtils.smoothstep(arrival, 1.18, 2.3));
-      person.position.set((i - 2.5) * .68 + (1 - walk) * 1.75, Math.sin(arrival * 18) * .034, 4.3 - walk * 2.45);
-      person.rotation.y = arrival < 1.25 ? Math.PI : Math.PI / 4;
-      person.scale.setScalar(.88);
-    });
+    drawJanpathShoppers(visitors, { visible: insideMarket, sold: frame.sold, traffic: frame.traffic, elapsed: frame.elapsed,
+      age: frame.age, now: frame.now, reduced: frame.reduced });
     light.color.copy(daylight[Math.min(frame.round, daylight.length - 1)]);
     light.intensity = 22 + (frame.sold ? Math.sin(Math.PI * Math.min(1, age / 1.5)) * 15 : 0);
     const selected = frame.cues[districtIndex.immersion] ?? 0;
@@ -175,7 +234,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       variations.forEach((variant, index) => { variant.visible = index === (frame.cues[Number(room)] ?? 0); });
     }
     if (frame.good !== shadowGood || frame.sold !== shadowSold || frame.stock !== shadowStock ||
-      frame.cues !== shadowCues || (frame.sold !== null && age < 2.75)) {
+      frame.cues !== shadowCues || (frame.sold !== null && age < 2.35)) {
       shadowGood = frame.good;
       shadowSold = frame.sold;
       shadowStock = frame.stock;
@@ -199,11 +258,13 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       return projected.z < 1 && x > .08 && x < .88 && y > .14 && y < .85 ? { x, y } : null;
     },
     pick(x: number, y: number) {
+      if (insideMarket) return districtIndex.market;
       ray.setFromCamera(new THREE.Vector2(x * 2 - 1, 1 - y * 2), camera);
       const target = ray.intersectObjects(pickTargets, false)[0]?.object;
       return target?.userData.stop as number | undefined;
     },
     dispose() {
+      disposed = true;
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
       const maps = new Set<THREE.Texture>();

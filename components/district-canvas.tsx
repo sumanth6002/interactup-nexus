@@ -34,7 +34,7 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
 
   useEffect(() => {
     redraw.current?.();
-  }, [display.good, display.round, display.sold, display.stock, cues, overview, route]);
+  }, [display, cues, overview, route]);
 
   useEffect(() => {
     const root = district.current;
@@ -49,6 +49,9 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
     let stopped = false, lost = false, visible = true, frame = 0;
     let current = -1, homeChapter = -1, target = 0, stop = 0, overviewBlend = 0, shot = -1, sale = -1;
     let last = 0, saleAt = -6, x = 0, y = 0, targetX = 0, targetY = 0;
+    let decisionAt = -6;
+    let lastTraffic: DistrictDisplay["traffic"];
+    let nearMarket = false;
     let walk = 0, targetWalk = 0, interior = 0, landmark = 0;
     let width = 1, height = 1, top = 0;
     let lastMarker = "";
@@ -63,6 +66,10 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       readPosition(false);
       const seconds = time / 1000;
       const state = read();
+      const inMarket = current === districtIndex.market && !state.overview;
+      if (inMarket && (!nearMarket || lastTraffic !== state.traffic)) decisionAt = seconds;
+      nearMarket = inMarket;
+      lastTraffic = state.traffic;
       if (state.round !== shot || (state.sold ?? -1) !== sale) {
         shot = state.round;
         sale = state.sold ?? -1;
@@ -84,9 +91,11 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       x += (targetX - x) * speed;
       y += (targetY - y) * speed;
       const age = seconds - saleAt;
+      const elapsed = seconds - decisionAt;
       const travelling = Math.abs(target - stop) > .008;
       view!.toggleAttribute("data-travelling", travelling);
-      renderer.draw({ ...state, stop, overview: overviewBlend, age, x, y, walk, interior, landmark, travelling, reduced: motion.matches });
+      renderer.draw({ ...state, stop, overview: overviewBlend, age, elapsed, now: seconds,
+        x, y, walk, interior, landmark, travelling, reduced: motion.matches });
       const anchor = !state.overview && overviewBlend < .06 && Math.abs(stop - current) < .34
         ? renderer.projectAnchor(current) : null;
       const button = anchor ? findAction(root, current) : null;
@@ -104,7 +113,7 @@ export function DistrictCanvas({ district, navigation, display, cues, route, roo
       root!.parentElement!.style.setProperty("--camera-x", motion.matches ? "0" : x.toFixed(3));
       if (!motion.matches && (Math.abs(target - stop) + Math.abs(nextOverview - overviewBlend) +
         Math.abs(nextInterior - interior) + Math.abs(targetWalk - walk) + Math.abs(nextLandmark - landmark) +
-        Math.abs(targetX - x) + Math.abs(targetY - y) > .004 || (sale > 0 && age < 2.75))) enqueue();
+        Math.abs(targetX - x) + Math.abs(targetY - y) > .004 || (inMarket && (sale >= 0 ? age < 4.15 : elapsed < 1.45)))) enqueue();
     }
 
     function enqueue() {

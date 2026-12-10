@@ -1,4 +1,6 @@
 import { districtIndex } from "./district-stops";
+import { createJanpathShoppers } from "./janpath-shoppers";
+import { createJanpathStreet } from "./janpath-street";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
@@ -87,6 +89,16 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   });
 
   const market = displays[districtIndex.market];
+  let street: THREE.Group | undefined;
+  function marketStreet() {
+    if (!street) {
+      street = createJanpathStreet();
+      street.position.copy(market.position);
+      scene.add(street);
+      batchStaticDetails(street, new Set());
+    }
+    return street;
+  }
   for (const x of [-2.04, 2.04]) for (const z of [-1.31, 1.05]) {
     box(market, bark, [.17, 2.91, .17], [x, 1.52, z]);
     box(market, brass, [.22, .13, .22], [x, .15, z]);
@@ -241,15 +253,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     return item;
   }));
 
-  const visitors = Array.from({ length: 6 }, (_, i) => {
-    const person = new THREE.Group(); market.add(person);
-    const coat = [blue, wine, cream, ink, stone, brass][i];
-    mount(person, sphere, standard(i % 2 ? "#9d6750" : "#754337"), [.25, .26, .26], [0, 1.23, 0]);
-    box(person, coat, [.33, .53, .23], [0, .83, 0]);
-    for (const x of [-.09, .09]) box(person, ink, [.12, .46, .14], [x, .34, 0]);
-    person.visible = false;
-    return person;
-  });
+  const visitors = createJanpathShoppers(market);
 
   const accents: Record<number, THREE.Object3D[]> = {};
   const arena = displays[districtIndex.arena];
@@ -627,7 +631,9 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
 
   const route = new THREE.CatmullRomCurve3(locations.map(([x, , z]) => new THREE.Vector3(x + 3.1, -.12, z)));
   const rail = new THREE.TubeGeometry(route, 170, .035, 5, false);
-  mount(scene, rail, warm, [1, 1, 1], [0, 0, 0]).castShadow = false;
+  const track = new THREE.Group();
+  scene.add(track);
+  mount(track, rail, warm, [1, 1, 1], [0, 0, 0]).castShadow = false;
   const beacon = mount(scene, sphere, warm, [.19, .19, .19], [0, 0, 0]);
   beacon.castShadow = false;
   const trailCoordinates: number[] = [];
@@ -637,7 +643,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
   }
   const trail = new THREE.BufferGeometry();
   trail.setAttribute("position", new THREE.Float32BufferAttribute(trailCoordinates, 3));
-  scene.add(new THREE.Points(trail, new THREE.PointsMaterial({ color: "#eab47b", size: .069 })));
+  track.add(new THREE.Points(trail, new THREE.PointsMaterial({ color: "#eab47b", size: .069 })));
 
   const pickTargets = locations.map(([x, , z], index) => {
     const item = new THREE.Mesh(new THREE.BoxGeometry(6.9, 2.8, 5.3), new THREE.MeshBasicMaterial({ visible: false }));
@@ -645,9 +651,9 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     item.userData.stop = index; scene.add(item);
     return item;
   });
-  const dynamic = new Set<THREE.Object3D>([...goods.flat(), ...visitors, ...Object.values(accents).flat()]);
+  const dynamic = new Set<THREE.Object3D>([...goods.flat(), ...visitors.map(({ person }) => person), ...Object.values(accents).flat()]);
   for (const display of displays) batchStaticDetails(display, dynamic);
-  return { goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats };
+  return { displays, marketStreet, track, goods, visitors, pickTargets, light, arenaLight, route, beacon, accents, landmarkMaterials, illuminatedSeats };
 }
 
 function landmarkPalette(landmark: THREE.Group) {

@@ -1,12 +1,24 @@
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 const root = "out";
+
+// The static client requests dotted segment paths. Some exports store those segments in directories.
+for (const file of await readdir(root, { recursive: true, withFileTypes: true })) {
+  if (!file.isFile() || !file.name.endsWith(".txt")) continue;
+  const source = join(file.parentPath, file.name);
+  const parts = relative(root, source).split(sep);
+  const segment = parts.findIndex((part) => part.startsWith("__next."));
+  if (segment < 0 || segment === parts.length - 1) continue;
+  const alias = join(root, ...parts.slice(0, segment), parts.slice(segment).join("."));
+  await copyFile(source, alias);
+}
+
 const pages = ["/", "/programmes/", "/experiences/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/passport/", "/community/table/", "/offline/"];
 const media = [
   "/media/interactup-official.png", "/media/interactup-mark.webp", "/media/delhi.webp", "/manifest.webmanifest",
-  "/media/district-market.webp", "/media/district-arena.webp", "/media/district-immersion.webp",
+  "/media/district-market.webp", "/media/janpath-textile-cart.glb", "/media/district-arena.webp", "/media/district-immersion.webp",
   "/media/district-campus.webp", "/media/district-workshop.webp", "/media/district-library.webp",
   "/media/district-welcome.webp", "/media/district-map.webp",
 ];

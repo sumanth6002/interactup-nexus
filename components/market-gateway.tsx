@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { activity } from "../lib/local";
 import { boothCost, marketDays, marketGoal, marketGoods, marketOpeningCash, marketPitches, marketStock,
-  settleBooth, type MarketChoice, type MarketReceipt } from "../lib/district-market";
+  settleBooth, stallDemand, type MarketChoice, type MarketReceipt } from "../lib/district-market";
 import { districtIndex, districtStops } from "../lib/district-stops";
 import { useActiveStop, useDistrictDisplay } from "./district-site";
 import { roomInteractions } from "./district-interactions";
@@ -62,8 +62,13 @@ export function MarketGateway() {
   const cost = boothCost(choice.good, choice.pitch);
   const { good } = choice;
   const sold = settled?.sold ?? null;
+  const demand = stallDemand(round, choice);
+  const visitors = demand?.visitors ?? 0;
+  const buyers = demand?.buyers ?? 0;
+  const interest = buyers === 0 ? "Shoppers walk past" : buyers < 4 ? "A few stop to look" : buyers < marketStock
+    ? "Shoppers are weighing the price" : "Shoppers gather at your counter";
 
-  useEffect(() => setDisplay({ good, round, sold }), [good, round, sold, setDisplay]);
+  useEffect(() => setDisplay({ good, round, sold, traffic: { visitors, buyers } }), [good, round, sold, visitors, buyers, setDisplay]);
 
   useEffect(() => {
     if (!restoreActionFocus.current) return;
@@ -119,8 +124,9 @@ export function MarketGateway() {
             <div className="market-live" role="status" aria-atomic="true">
               {finished ? <p><strong>{cash >= marketGoal ? "Target reached." : (marketGoal - cash) + " cr short of your target."}</strong> Run saved to Growth Passport.</p>
                 : settled ? <div className="market-receipt"><p><strong>{settled.sold} of {marketStock} sold.</strong> Sales brought in {settled.revenue} cr.</p>
+                  <p>{settled.visitors - settled.sold} left without buying.</p>
                   <p>Setup −{settled.spend} cr · Clearance +{settled.returned} cr</p></div>
-                : <p>{crowd.hint}</p>}
+                : <><p>{crowd.hint}</p><p className="market-traffic" data-demand={buyers === 0 ? "quiet" : buyers < marketStock ? "browsing" : "busy"}>{interest}</p></>}
             </div>
             {finished ? <>
               <ol className="market-breakdown">{receipts.map((receipt) => <li key={receipt.day}><span>{marketDays[receipt.day].crowd}</span><strong>{receipt.sold}/{marketStock} sold</strong></li>)}</ol>
