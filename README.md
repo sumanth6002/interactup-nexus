@@ -2,6 +2,8 @@
 
 A competition concept for the InteractUp Nexus National Hackathon. The entire site runs inside an explorable 3D district. Scroll through seven stops or use the map to jump to one. Programmes, practice, cohort planning and campus tools open as workspaces inside the same district and keep their own shareable links.
 
+[Live site](https://interactup-nexus-two.vercel.app/) · [Documentation index](docs/README.md) · [Release audit](FINAL_AUDIT_REPORT.md)
+
 ![Programme Library, the first stop on the district route](docs/images/home-desktop.webp)
 
 [District map](docs/images/district-map.webp) · [Mobile entrance](docs/images/home-mobile.webp) · [Experience Lab](docs/images/experience-lab.webp) · [Institution Studio](docs/images/institution-studio.webp)
@@ -32,6 +34,16 @@ The final release audit was run against the local production export. For machine
 ## Architecture
 
 Next.js App Router exports pre-rendered HTML for public routes and programme slugs. TypeScript, React, self-hosted fonts and CSS provide the design system. Client components implement local workspaces using Web Audio, Canvas, browser storage and dynamically imported jsPDF. Programme data, simulation rules and document generation sit outside route modules. [Architecture](docs/architecture.md) · [Features](docs/features.md) · [Design system](docs/design-system.md)
+
+| Folder | What it contains |
+| --- | --- |
+| `app/` | Routes, metadata and shared styles |
+| `components/` | District navigation and interactive workspaces |
+| `data/` | Verified programme, competition and visitor information |
+| `lib/` | 3D scene code, simulation rules, browser storage and exports |
+| `public/` | Static media, font notices and the service worker |
+| `scripts/` and `tests/` | Preview, export and verification tools |
+| `docs/` | Design, deployment, testing, sources and submission guidance |
 
 Published competition deadlines and organiser links are maintained in `data/official.ts`. The Competitions & Events page moves listings into its archive when the published registration window closes. The page points visitors to the organiser for current changes and eligibility.
 

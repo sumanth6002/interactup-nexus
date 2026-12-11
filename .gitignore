@@ -8,3 +8,13 @@ test-results/
 .env*
 .vercel/
 .qa/
+
+# Local credentials and browser sessions
+*.key
+*.pem
+*.p12
+*.pfx
+playwright/.auth/
+
+# Entrant-owned submission documents
+/docs/*-Submission.docx
