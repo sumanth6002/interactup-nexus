@@ -38,6 +38,10 @@ export default async function Programme({ params }: { params: Promise<{ slug: st
           <div><dt>Duration</dt><dd>{p.duration ?? "Confirm with InteractUp"}</dd></div>
         </dl>
         <Action href={p.registration ?? official.contact} external>{p.registration ? "Open official registration" : "Ask InteractUp"}</Action>
+        {p.registration === official.startup && <>
+          <p className="note">The published form may require a Google sign-in. Contact the team for help accessing it.</p>
+          <Action href={official.contact} kind="text" external>Ask about founder opportunities</Action>
+        </>}
         <Action href="/programmes/" kind="outline">All programmes</Action>
       </div>
     </section>

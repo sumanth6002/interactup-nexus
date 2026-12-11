@@ -104,6 +104,9 @@ export function DistrictCanvas({
     let width = 1;
     let height = 1;
     let top = 0;
+    let positionDirty = true;
+    let paintedCameraX = "";
+    let socialAt = -6;
     let lastMarker = "";
     let lastOverviewKey = "";
     const viewport = view.parentElement!;
@@ -121,7 +124,7 @@ export function DistrictCanvas({
     function render(time: number) {
       frame = 0;
       if (!renderer || document.hidden) return;
-      readPosition(false);
+      if (positionDirty) readPosition(false);
       const seconds = time / 1000;
       const rawDt = last > 0 ? seconds - last : 0.016;
       const dt = Math.min(0.08, Math.max(0.008, rawDt));
@@ -134,6 +137,7 @@ export function DistrictCanvas({
       if (state.cues !== lastCuesRef) {
         lastCuesRef = state.cues;
         cueAt = seconds;
+        socialAt = seconds;
       }
       if (state.round !== shot || (state.sold ?? -1) !== sale) {
         shot = state.round;
@@ -168,7 +172,9 @@ export function DistrictCanvas({
       x += (targetX - x) * speed;
       y += (targetY - y) * speed;
 
+      const previousStop = current;
       if (state.room === null) present(stop);
+      if (current !== previousStop || jump) socialAt = seconds;
       const age = seconds - saleAt;
       const elapsed = seconds - decisionAt;
       const cueAge = seconds - cueAt;
@@ -228,10 +234,15 @@ export function DistrictCanvas({
         setOverviewPins([]);
       }
 
-      root!.parentElement!.style.setProperty("--camera-x", motion.matches ? "0" : x.toFixed(3));
+      const cameraX = motion.matches ? "0" : x.toFixed(3);
+      if (cameraX !== paintedCameraX) {
+        root!.parentElement!.style.setProperty("--camera-x", cameraX);
+        paintedCameraX = cameraX;
+      }
       const speakingActive = state.labStation === "arena" && state.arena?.phase === "Speaking" && typeof state.arena.audioLevel === "number";
       const creativeOrbitActive = state.labStation === "admack" && (state.creative?.layout ?? "Orbit") === "Orbit";
-      const socialIdleActive = !state.overview && (current === districtIndex.campus || current === districtIndex.welcome);
+      const socialIdleActive = seconds - socialAt < 2 && !state.overview &&
+        (current === districtIndex.campus || current === districtIndex.welcome);
 
       if (
         !motion.matches &&
@@ -271,6 +282,7 @@ export function DistrictCanvas({
     }
 
     function readPosition(requestFrame = true) {
+      positionDirty = false;
       const state = read();
       if (state.route !== lastRoute) {
         const flight = navigation.current.flyTo;
@@ -331,8 +343,9 @@ export function DistrictCanvas({
     }
 
     function scroll() {
-      top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
-      readPosition();
+      positionDirty = true;
+      if (!renderer || motion.matches) readPosition(false);
+      enqueue();
     }
 
     function settleChapter() {
@@ -344,7 +357,7 @@ export function DistrictCanvas({
       if (scrollDirection > 0 && ratio >= .67) {
         if (stacked.matches) {
           const panel = sections[chapter].querySelector(".district-panel");
-          const dock = root!.querySelector(".district-dock");
+          const dock = root!.parentElement!.querySelector(".district-dock");
           if (panel && panel.getBoundingClientRect().bottom > height + top - (dock?.clientHeight ?? 0) - 12) return;
         }
         destination = next;
@@ -370,11 +383,11 @@ export function DistrictCanvas({
     }
 
     function refresh() {
+      positionDirty = true;
       if (renderer && !document.hidden) {
         cancelAnimationFrame(frame);
         render(performance.now());
       } else {
-        top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
         readPosition();
       }
     }
@@ -393,7 +406,6 @@ export function DistrictCanvas({
     function resize() {
       width = view!.clientWidth;
       height = view!.clientHeight;
-      top = Number.parseFloat(getComputedStyle(view!.parentElement!).top) || 0;
       if (width && height) renderer?.resize(width, height);
       top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
       readPosition();
@@ -479,12 +491,19 @@ export function DistrictCanvas({
     canvas.addEventListener("click", pick);
     canvas.addEventListener("webglcontextlost", fallback);
     motion.addEventListener("change", updateMotion);
-    redraw.current = refresh;
+    redraw.current = scroll;
     bindRefresh(refresh);
     top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
     readPosition();
-    void import("../lib/district-renderer")
-      .then(({ createDistrictRenderer }) => {
+
+    // Let the navigation and headline paint before building the first 3D frame.
+    let fontTimer = 0;
+    const openingPaint = requestAnimationFrame(() => {
+      const budget = new Promise<void>((resolve) => { fontTimer = window.setTimeout(resolve, 800); });
+      void Promise.race([document.fonts.ready, budget]).then(async () => {
+        window.clearTimeout(fontTimer);
+        if (stopped || lost) return;
+        const { createDistrictRenderer } = await import("../lib/district-renderer");
         if (stopped || lost) return;
         renderer = createDistrictRenderer(canvas, enqueue);
         bindPrewarm((station) => renderer?.prewarmLab(station));
@@ -495,13 +514,15 @@ export function DistrictCanvas({
         cancelAnimationFrame(frame);
         render(performance.now());
         setWorld("ready");
-      })
-      .catch(() => {
+      }).catch(() => {
         if (!stopped) fallback();
       });
+    });
 
     return () => {
       stopped = true;
+      cancelAnimationFrame(openingPaint);
+      window.clearTimeout(fontTimer);
       observer.disconnect();
       actions.disconnect();
       cancelAnimationFrame(frame);

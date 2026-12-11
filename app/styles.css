@@ -221,3 +221,10 @@ legend {font-weight:750;padding-inline:.35rem}
   .tool-layout {display:block}
   .proposal {border:0}
 }
+.opportunity-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:1rem;list-style:none;padding:0}
+.opportunity-list .panel {display:flex;flex-direction:column;align-items:flex-start;height:100%;padding:clamp(1rem,4cqi,1.6rem)}
+.opportunity-list .panel h3 {font-size:clamp(1.25rem,4cqi,1.7rem)}
+.opportunity-list .panel .action {margin-top:auto}
+.opportunity-archive summary {cursor:pointer;font-weight:700}
+.opportunity-archive ul {margin-top:.65rem;padding-left:1.2rem}
+.sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}

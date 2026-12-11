@@ -1,6 +1,6 @@
 # Source audit
 
-Reviewed 8 December 2026. Published claims are attributed to their publishers. Availability, participation and outcomes require confirmation with InteractUp.
+Reviewed 11 December 2026. Published claims are attributed to their publishers. Availability, participation and outcomes require confirmation with InteractUp.
 
 | Source | Verified as published | How this build uses it |
 | --- | --- | --- |
@@ -10,9 +10,10 @@ Reviewed 8 December 2026. Published claims are attributed to their publishers. A
 
 ## Claims and uncertainty
 
-- Current homepage references 6,000+ community members and 45+ campuses. Another indexed homepage version cites 5,000+ active members and 14+ initiatives. Differently worded and dated membership totals are not interchangeable. The site uses 45+ as an attributed campus reach and counts the 13 items in the current public initiative index. The refreshed directory also adds the separately published immersion and chapter partnership.
+- The About page uses the current official headline figures, 6,000+ community members and 45+ campus reach, with attribution. Historical active-member totals and differing initiative counts describe other source snapshots. The programme directory covers the 13 public initiatives and the separately published immersion and chapter partnership.
 - Testimonials, health or anxiety outcomes, funding guarantees and current openings have not been reproduced. Published audit tracks distinguish past projects from track descriptions without recruiting claims. The homepage exposes an official member login in its own interface; no independent portal login URL or authorized certificate-verification process was established.
-- Source shows official WhatsApp contact and community invite, Instagram and LinkedIn, and linked forms for Mind Nutrients and the Start-Up Group. Availability of third-party destinations can change. Other programme enrolments use the public official contact path. Programme formats and skill tags are discovery labels, and the practice pathway sequences are editorial.
+- The official WhatsApp contact, community invite, LinkedIn, Instagram and Mind Nutrients form resolved during the audit. The published Start-Up Group form returned HTTP 401 without an account. The general contact and public application portal remain available. Programme formats and skill tags are discovery labels, and the practice pathways are editorial.
+- Competitions use the organiser’s public Unstop registration listings and published cutoffs. The event recaps link to InteractUp’s own posts. The redesigned site does not host copies of event photos or videos. Confirm programme availability and any subsequent schedule changes with the organiser.
 - The homepage offers a speaker booth, matchmaking questions, personal branding and a certificate streak simulator. The published competition progression rule says a loss pauses progression and preserves rank. Growth Passport links back to the rule as official competition information. Its practice records carry no official rank or certification.
 - InteractUp publishes internal member accountability guidelines. No standalone public privacy or terms page was verified. The concept includes a policy for its own data handling, and links back to the official site for organisational information.
 - [Official logo](https://www.interactup.in/assets/images/logo.png) is the organisation’s mark, reproduced unmodified in a visibly disclosed competition entry. Obtain brand and asset approval before any official adoption. No rights to third-party event or committee photography were confirmed. Campaign illustrations are original generated artwork, used as illustrations. They do not depict actual participants or document a specific event.

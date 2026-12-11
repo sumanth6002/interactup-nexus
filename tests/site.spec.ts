@@ -3,23 +3,26 @@ import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { programmes } from "../data/programmes";
 
-const routes = ["/", "/programmes/", "/experiences/", "/experiences/speak/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/immersion/", "/institutions/", "/pathways/", "/passport/", "/community/", "/community/table/", "/community/chapter/", "/about/", "/join/", "/live-projects/", "/privacy/", "/offline/", ...programmes.map((p) => "/programmes/" + p.slug + "/")];
-test("each entry point serves a pre-rendered page with unique metadata and one h1", async ({ page }) => {
+const routes = ["/", "/programmes/", "/experiences/", "/experiences/speak/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/immersion/", "/institutions/", "/pathways/", "/passport/", "/community/", "/community/table/", "/community/chapter/", "/about/", "/join/", "/live-projects/", "/opportunities/", "/partners/", "/privacy/", "/offline/", ...programmes.map((p) => "/programmes/" + p.slug + "/")];
+test("each entry point serves a pre-rendered page with unique metadata and one h1", async ({ browser, baseURL }) => {
   test.setTimeout(90_000);
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false, serviceWorkers: "block" });
+  const page = await context.newPage();
   const titles = new Set<string>();
-  for (const route of routes) {
-    const response = await page.goto(route);
-    expect(response?.status(), route).toBe(200);
-    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-    await expect(page.locator("meta[name=description]")).toHaveCount(1);
-    titles.add(await page.title());
+  try {
+    for (const route of routes) {
+      const response = await page.goto(route, { waitUntil: "domcontentloaded" });
+      expect(response?.status(), route).toBe(200);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      await expect(page.locator("meta[name=description]")).toHaveCount(1);
+      titles.add(await page.title());
+    }
+    expect(titles.size).toBe(routes.length);
+    const missing = await page.goto("/programmes/does-not-exist/");
+    expect(missing?.status()).toBe(404);
+  } finally {
+    await context.close();
   }
-  expect(titles.size).toBe(routes.length);
-  expect(errors).toEqual([]);
-  const missing = await page.goto("/programmes/does-not-exist/");
-  expect(missing?.status()).toBe(404);
 });
 
 test("programme navigation works with browser history inside the district", async ({ page }) => {

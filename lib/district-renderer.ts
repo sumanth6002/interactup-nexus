@@ -79,10 +79,13 @@ const delhiLandmarkViews = [
 export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: () => void) {
   const context = canvas.getContext("webgl2", { alpha: false, antialias: true, powerPreference: "high-performance" });
   if (!context) throw new Error("WebGL 2 is unavailable.");
+  const debugRenderer = context.getExtension("WEBGL_debug_renderer_info");
+  const rendererName = debugRenderer ? String(context.getParameter(debugRenderer.UNMASKED_RENDERER_WEBGL)) : "";
+  const software = /swiftshader|llvmpipe|software|basic render|\bwarp\b/i.test(rendererName);
   const renderer = new THREE.WebGLRenderer({ canvas, context });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.48;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
@@ -95,7 +98,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   const key = new THREE.DirectionalLight("#ffcc9b", 3.05);
   key.position.set(-18, 24, -2);
   key.target.position.set(-4, 0, -14);
-  key.castShadow = true;
+  key.castShadow = !software;
   const shadowSize = (canvas.clientWidth || window.innerWidth) <= 820 ? 1024 : 2048;
   key.shadow.mapSize.set(shadowSize, shadowSize);
   key.shadow.camera.left = -23;
@@ -221,6 +224,9 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   let narrow = false;
   let width = 1;
   let height = 1;
+  let pixelScale = software ? .72 : 1;
+  let slowTravelFrames = 0;
+  let lastLiveShadow = -Infinity;
   let activeLandmark = 0;
   let activeLabMode: "district" | "market" | "arena" | "pitch" | "admack" = "district";
   let shadowGood = -1;
@@ -337,14 +343,29 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   }
 
   function resize(w: number, h: number) {
+    if (width === w && height === h) return;
     width = w;
     height = h;
     narrow = w <= 820;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, narrow ? 1.35 : 1.65));
+    updatePixelRatio();
     renderer.setSize(w, h, false);
   }
 
+  function updatePixelRatio() {
+    const ratio = software ? .72 : Math.max(.85, Math.min(window.devicePixelRatio, narrow ? 1.35 : 1.65) * pixelScale);
+    if (Math.abs(renderer.getPixelRatio() - ratio) > .01) renderer.setPixelRatio(ratio);
+  }
+
   function draw(frame: Frame) {
+    if (frame.travelling && !frame.reduced) {
+      slowTravelFrames = Math.max(0, slowTravelFrames + (frame.dt > .026 ? 1 : -2));
+      if (slowTravelFrames >= 12 && pixelScale > .82) {
+        pixelScale = .82;
+        updatePixelRatio();
+      }
+    } else {
+      slowTravelFrames = 0;
+    }
     const stop = Math.min(locations.length - 1, Math.max(0, frame.stop));
     const index = Math.min(Math.floor(stop), locations.length - 2);
     const rawT = stop - index;
@@ -677,12 +698,13 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       frame.sold !== shadowSold ||
       frame.stock !== shadowStock ||
       frame.cues !== shadowCues ||
-      (frame.sold !== null && age < 2.35)
+      (activeLabMode === "market" && frame.sold !== null && age < 2.35 && frame.now - lastLiveShadow >= .09)
     ) {
       shadowGood = frame.good;
       shadowSold = frame.sold;
       shadowStock = frame.stock;
       shadowCues = frame.cues;
+      lastLiveShadow = frame.now;
       renderer.shadowMap.needsUpdate = true;
     }
     renderer.render(scene, camera);
@@ -705,7 +727,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
         if (!anchor || !location) return null;
         const xOffset = index === districtIndex.immersion ? activeLandmark * 0.5 : anchor[0];
         const yOffset = index === districtIndex.arena && labStation !== "arena" ? .98 : anchor[1];
-        projected.set(location[0] + xOffset, location[1] + yOffset, location[2] + anchor[2]).project(camera);
+        const stackedPanelClearance = narrow && index === districtIndex.immersion ? .75 : 0;
+        projected.set(location[0] + xOffset, location[1] + yOffset + stackedPanelClearance, location[2] + anchor[2]).project(camera);
       }
       const x = (projected.x + 1) * 0.5;
       const y = (1 - projected.y) * 0.5;

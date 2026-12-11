@@ -4,6 +4,7 @@ import { ArrowRight, Bookmark, Check } from "lucide-react";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { destinations, estimate, money } from "../data/official";
 import { programmes } from "../data/programmes";
+import { visitorProfiles } from "../data/visitor-profiles";
 import { activity, emptySaved, isStrings, savedKey, useLocal } from "../lib/local";
 import { districtIndex } from "../lib/district-stops";
 import { Field } from "./primitives";
@@ -18,11 +19,6 @@ const briefs = [
   { label: "Campus event", challenge: "Get first-year students to a peer practice session.", concept: "One skill. One hour. Bring a friend." },
   { label: "Local maker", challenge: "Give shoppers a reason to stop at an artisan’s stall.", concept: "Meet the maker. See how it’s made." },
   { label: "Reuse drive", challenge: "Help a campus swap useful supplies before term ends.", concept: "Give your old supplies a second semester." },
-];
-const entryPoints = [
-  { audience: "Students", suggestion: "Start with weekly speaking practice or explore a campus chapter.", href: "/programmes/student-community/", action: "Explore student programmes" },
-  { audience: "Professionals", suggestion: "Find peer practice, workshops and ways to contribute your experience.", href: "/programmes/professionals/", action: "Explore professional programmes" },
-  { audience: "Institutions", suggestion: "Build a starting itinerary for a faculty-led Delhi cohort.", href: "/institutions/", action: "Open Institution Studio" },
 ];
 
 function RoomSwap({ value, children }: { value: string | number; children: ReactNode }) {
@@ -139,16 +135,16 @@ function LibraryShelf() {
 function WelcomeGuide() {
   const [index, setIndex] = useState(0);
   const setCue = useDistrictCue();
-  const entry = entryPoints[index];
+  const entry = visitorProfiles[index];
   useEffect(() => setCue(districtIndex.welcome, index), [index, setCue]);
   return <div className="room-interaction welcome-compact">
     <div className="welcome-segmented" role="group" aria-label="Find a way in">
-      {entryPoints.map(({ audience }, i) => <button key={audience} type="button" aria-pressed={index === i} onClick={() => setIndex(i)}>{audience}</button>)}
+      {visitorProfiles.map(({ audience }, i) => <button key={audience} type="button" aria-pressed={index === i} onClick={() => setIndex(i)}>{audience}</button>)}
     </div>
     <RoomSwap value={entry.audience}><p className="room-prompt">{entry.suggestion}</p></RoomSwap>
     <div className="welcome-actions">
       <a className="district-action" href={entry.href}>{entry.action}<ArrowRight size={16} aria-hidden /></a>
-      <button type="button" className="room-button" data-world-control={districtIndex.welcome} onClick={() => setIndex((index + 1) % entryPoints.length)}>Switch visitor profile</button>
+      <button type="button" className="room-button" data-world-control={districtIndex.welcome} onClick={() => setIndex((current) => (current + 1) % visitorProfiles.length)}>Switch visitor profile</button>
     </div>
   </div>;
 }

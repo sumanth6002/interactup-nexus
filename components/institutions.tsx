@@ -1,7 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Action, Field, Note, Stat } from "./primitives";
 import { activity, stringsShape, useLocal } from "../lib/local";
 import { estimate, immersionTerms, money, official } from "../data/official";
@@ -11,10 +10,19 @@ import { downloadProposal } from "../lib/pdf";
 const initial = { institution: "", department: "", cohort: "20", days: "2", objectives: "", timing: "", interests: "", modules: "Market Challenge,Leadership workshop,Delhi heritage circuit" };
 const validate = stringsShape(initial);
 
+function subscribeToLocation(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  return () => window.removeEventListener("popstate", onChange);
+}
+const locationSearch = () => window.location.search;
+const emptySearch = () => "";
+
 export function Institutions() {
-  const query = useSearchParams();
+  const search = useSyncExternalStore(subscribeToLocation, locationSearch, emptySearch);
+  const query = new URLSearchParams(search);
   const presetCohort = query.get("cohort"), presetDays = query.get("days");
-  const preset = presetCohort && presetDays && estimate(+presetCohort, +presetDays) ? { cohort: presetCohort, days: presetDays } : null;
+  const preset = presetCohort && presetDays && /^\d+$/.test(presetCohort) && /^\d+$/.test(presetDays) &&
+    estimate(+presetCohort, +presetDays) ? { cohort: String(+presetCohort), days: String(+presetDays) } : null;
   const [saved, setSaved] = useLocal("institution", initial, validate);
   const [edited, setEdited] = useState(false);
   const [message, setMessage] = useState("");

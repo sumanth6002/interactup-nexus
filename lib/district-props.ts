@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { programmes } from "../data/programmes";
+import { visitorProfiles } from "../data/visitor-profiles";
 import { districtIndex } from "./district-stops";
 import { wrapText } from "./exports";
 import { topics } from "./prompts";
@@ -606,12 +607,6 @@ export function buildCampusCommunity(commons: THREE.Group, h: PropHelpers) {
   return { dynamic, update };
 }
 
-const visitorProfiles = [
-  { label: "STUDENTS", title: "Weekly fluency & campus chapters", action: "Start with speaking practice", accent: "#c6e8fa" },
-  { label: "PROFESSIONALS", title: "Domain circles & peer referrals", action: "Explore executive workshops", accent: "#ffdd85" },
-  { label: "INSTITUTIONS", title: "New Delhi cohort immersion", action: "Plan a 2–7 day itinerary", accent: "#f4b9ce" },
-] as const;
-
 export function buildWelcomeLounge(welcome: THREE.Group, h: PropHelpers) {
   const dynamic: THREE.Object3D[] = [];
   const { brass, ink, wine, cream, blue, timber, warm } = h.materials;
@@ -742,19 +737,19 @@ export function buildWelcomeLounge(welcome: THREE.Group, h: PropHelpers) {
       ctx.fillStyle = spec.accent;
       ctx.fillRect(28, 32, canvas.width - 56, 54);
       ctx.fillStyle = "#191e29";
-      ctx.font = "bold 37px Arial, sans-serif";
-      ctx.fillText(spec.label, 42, 74);
+      ctx.font = "bold 39px Arial, sans-serif";
+      ctx.fillText(spec.audience.toUpperCase(), 42, 74, 490);
 
       ctx.fillStyle = "#f6f8fc";
-      ctx.font = "bold 68px Georgia, serif";
-      wrapText(ctx, spec.title, canvas.width - 64).slice(0, 4).forEach((line, i) => {
-        ctx.fillText(line, 32, 214 + i * 79);
+      ctx.font = "bold 81px Arial, sans-serif";
+      wrapText(ctx, spec.title, canvas.width - 68).forEach((line, i) => {
+        ctx.fillText(line, 34, 214 + i * 90);
       });
 
       ctx.fillStyle = spec.accent;
-      ctx.font = "bold 39px Arial, sans-serif";
-      wrapText(ctx, spec.action, canvas.width - 64).slice(0, 3).forEach((line, i) => {
-        ctx.fillText(line, 32, 580 + i * 46);
+      ctx.font = "bold 46px Arial, sans-serif";
+      wrapText(ctx, spec.action, canvas.width - 68).forEach((line, i) => {
+        ctx.fillText(line, 34, 564 + i * 53);
       });
       texture.needsUpdate = true;
     }

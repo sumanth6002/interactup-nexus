@@ -33,9 +33,10 @@ const chapters = {
     primary: ["/experiences/", "Open the Experience Lab"], secondary: ["/live-projects/", "Explore live projects"],
   },
   library: {
-    title: ["Find your", "way in."], summary: "Browse programmes for students, professionals, founders and institutions.",
+    title: ["Find your", "way in."], summary: "Free speaking and leadership for students, professionals and founders. Practise with peers, join live projects or start a campus chapter.",
     feature: "Browse the shelf",
     primary: ["/programmes/", "Browse programmes"], secondary: ["/pathways/", "Compare opportunities"],
+    extra: ["/opportunities/", "Competitions & events"],
   },
   welcome: {
     title: ["Make your", "move."], summary: "Find an entry point that fits what you want to do.",

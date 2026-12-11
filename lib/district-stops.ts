@@ -26,7 +26,7 @@ const routes: [Room, string[]][] = [
   ["library", ["programmes", "pathways"]],
   ["workshop", ["experiences", "live-projects"]],
   ["immersion", ["immersion", "institutions"]],
-  ["campus", ["community"]],
+  ["campus", ["community", "opportunities"]],
 ];
 
 export const labStations = [

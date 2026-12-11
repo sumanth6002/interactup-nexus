@@ -57,6 +57,7 @@
   .district-panel {transform:perspective(1000px) rotateY(calc(var(--camera-x,0) * -.8deg))}
 }
 .district-chapter:not([data-current]) :is(.district-heading,.district-panel) {opacity:0}
+.district-chapter:not([data-current]) .district-panel {visibility:hidden}
 .district-heading .district-kicker {
   width:max-content;max-width:100%;padding:.34rem .55rem .34rem .43rem;border:1px solid transparent;border-radius:.22rem;
 }
@@ -134,11 +135,11 @@
 .room-options {display:flex;gap:.35rem;flex-wrap:wrap}
 .room-options button {min-height:36px;padding:.25rem .48rem;font-size:.78rem;font-weight:700}
 .welcome-segmented {
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;
+  display:flex;flex-wrap:wrap;gap:3px;padding:3px;
   border:1px solid #8d6b7599;border-radius:.38rem;background:#1b131f;
 }
 .welcome-segmented button {
-  min-height:36px;padding:.22rem .3rem;border-radius:.26rem;font-size:.74rem;font-weight:730;
+  flex:1 1 auto;min-height:40px;padding:.25rem .52rem;border-radius:.26rem;font-size:.74rem;font-weight:730;
   color:#ebd5d0;transition:background-color 180ms,color 180ms;
 }
 .welcome-segmented button:hover {background:#382534;color:#fff5e8}
@@ -218,6 +219,9 @@
   .scene-control {min-height:44px;font-size:.68rem;padding:.3rem .52rem}
   [data-room-key="market"] .district-vignette {
     background:linear-gradient(0deg,#1c141e 2%,#1e1525ee 33%,transparent 67%,#221924ae 100%);
+  }
+  .district-site[data-room-key="workshop"]:not([data-interior]) .district-vignette {
+    background:linear-gradient(0deg,#1c141e 0%,#1c141ee6 41%,transparent 66%,#211823b8 100%);
   }
 }
 @media (max-width:760px) and (max-height:800px) {

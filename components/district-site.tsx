@@ -92,6 +92,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     prewarmLabRef.current = prewarm;
   }, []);
   const warmed = useRef(new Set<string>());
+  const queuedLab = useRef(new Set<LabStationKey>());
   const [navigating, startNavigation] = useTransition();
   const [mapPage, setMapPage] = useState<string | null>(null);
   const [menuPage, setMenuPage] = useState<string | null>(null);
@@ -135,24 +136,6 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     [router],
   );
 
-  useEffect(() => {
-    const id = window.setTimeout(() => {
-      if (home) prefetch(station.open);
-      else prefetch("/");
-    }, 450);
-    return () => window.clearTimeout(id);
-  }, [home, station.open, prefetch]);
-
-  useEffect(() => {
-    let offset = 0;
-    const links = districtGuides.map(([, href]) => href);
-    const id = window.setInterval(() => {
-      prefetch(links[offset++]);
-      if (offset >= links.length) window.clearInterval(id);
-    }, 850);
-    return () => window.clearInterval(id);
-  }, [prefetch]);
-
   useLayoutEffect(() => {
     if (!home) return;
     const index = pendingStop.current ?? districtStops.findIndex(({ id }) => "#" + id === location.hash);
@@ -168,6 +151,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     };
     window.addEventListener("wheel", cancel, { passive: true, once: true });
     window.addEventListener("touchstart", cancel, { passive: true, once: true });
+    window.addEventListener("pointerdown", cancel, { passive: true, once: true });
     window.addEventListener("keydown", cancel, { once: true });
     const realign = () => {
       if (!activeHash) return;
@@ -183,6 +167,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
       activeHash = false;
       window.removeEventListener("wheel", cancel);
       window.removeEventListener("touchstart", cancel);
+      window.removeEventListener("pointerdown", cancel);
       window.removeEventListener("keydown", cancel);
       ro?.disconnect();
     };
@@ -218,10 +203,15 @@ export function DistrictSite({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || process.env.NODE_ENV !== "production") return;
-    const id = window.setTimeout(() => {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }, 350);
-    return () => window.clearTimeout(id);
+    const register = () => navigator.serviceWorker.register("/sw.js").catch(() => {});
+    let timer: number | undefined;
+    const schedule = () => { timer = window.setTimeout(register, 1800); };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   function selectStop(index: number, focus = false) {
@@ -269,7 +259,12 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     if (target && (target.pathname !== location.pathname || target.search !== location.search)) {
       prefetch(target.pathname + target.search);
       const targetLab = labStation(target.pathname);
-      if (targetLab) prewarmLabRef.current?.(targetLab);
+      if (targetLab && prewarmLabRef.current && !queuedLab.current.has(targetLab)) {
+        queuedLab.current.add(targetLab);
+        const warm = () => prewarmLabRef.current?.(targetLab);
+        if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(warm);
+        else window.setTimeout(warm, 300);
+      }
     }
   }
 

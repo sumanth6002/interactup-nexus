@@ -27,9 +27,13 @@ npm run preview
 
 The production command writes static files to `out/`, including the versioned offline shell. For browser tests, install Chromium using `npx playwright install chromium`, then run `npm run test:e2e` after building. To use an installed Chrome instead, set `PLAYWRIGHT_CHANNEL=chrome`. Browser tests start their own production server on port 4173. [Testing report](docs/testing-report.md)
 
+The final release audit was run against the local production export. For machines using software WebGL, run the suite with one worker using `npm run test:e2e -- --workers=1`. [Final audit and evidence index](FINAL_AUDIT_REPORT.md)
+
 ## Architecture
 
 Next.js App Router exports pre-rendered HTML for public routes and programme slugs. TypeScript, React, self-hosted fonts and CSS provide the design system. Client components implement local workspaces using Web Audio, Canvas, browser storage and dynamically imported jsPDF. Programme data, simulation rules and document generation sit outside route modules. [Architecture](docs/architecture.md) · [Features](docs/features.md) · [Design system](docs/design-system.md)
+
+Published competition deadlines and organiser links are maintained in `data/official.ts`. The Competitions & Events page moves listings into its archive when the published registration window closes. The page points visitors to the organiser for current changes and eligibility.
 
 ## Deploy and submit
 
