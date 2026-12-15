@@ -1,19 +1,31 @@
-# Project documentation
+# Documentation Index
 
-## Explore the project
+Everything documenting the design, engineering, verification, and hackathon submission of **InteractUp NEXUS**.
 
-- [Features](features.md) describes the seven stations and the tools visitors can use.
-- [Architecture](architecture.md) covers routing, browser storage, and the production export.
-- [Design system](design-system.md) documents typography, colours, movement and accessibility.
+## Explore the Product & Design
 
-## Build and verify
+| Document | Summary |
+| --- | --- |
+| [Features](features.md) | Overview of the seven 3D district stations and interactive workspaces |
+| [Architecture](architecture.md) | App Router static export, single-canvas 3D scene, browser storage, and offline shell |
+| [Design system](design-system.md) | Cherry & Glacier palette, self-hosted typography, motion rules, and 3D model references |
 
-- [Local setup](../README.md#run-locally) lists the install, build and test commands.
-- [Deployment](deployment.md) explains how to serve the static export.
-- [Testing report](testing-report.md), [final audit](../FINAL_AUDIT_REPORT.md) and [known limitations](known-limitations.md) record what was verified and where coverage is limited.
+## Build, Deploy & Verify
 
-## Sources and submission
+| Document | Summary |
+| --- | --- |
+| [Local setup](../README.md#run-locally) | Install, development, build, and test commands |
+| [Deployment](deployment.md) | Static export hosting, `SITE_URL` configuration, and preflight checks |
+| [Testing report](testing-report.md) | Automated unit, Playwright, accessibility, and performance verification notes |
+| [Final audit report](../FINAL_AUDIT_REPORT.md) | Release audit findings, source parity, and verification evidence |
+| [Known limitations](known-limitations.md) | Scope boundaries, browser-local storage limits, and API fallbacks |
 
-- [Source audit](source-audit.md) records where programme information comes from and credits the assets.
-- [Tools and AI disclosure](ai-disclosure.md) lists the tools used to make the site.
-- [Walkthrough script](demo-script.md) and [submission checklist](submission-checklist.md) cover the hackathon entry.
+## Sources, AI Disclosure & Submission
+
+| Document | Summary |
+| --- | --- |
+| [Source audit](source-audit.md) | Verification of published InteractUp programmes, Immersion terms, and attribution |
+| [Tools and AI disclosure](ai-disclosure.md) | Engineering tools, asset attribution, and historical generation prompts |
+| [Walkthrough script](demo-script.md) | Synchronized 4:08 one-take demo script and pre-recording checklist |
+| [Recording cue sheet](demo-quick-reference.md) | Timestamped action cues matching the walkthrough script |
+| [Submission checklist](submission-checklist.md) | Round 1 deliverables and pre-submission verification steps |

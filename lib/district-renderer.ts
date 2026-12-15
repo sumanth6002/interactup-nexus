@@ -57,7 +57,7 @@ type PoseSnapshot = {
 };
 
 export type OverviewPin = { stop: number; x: number; y: number };
-export type PickResult = { stop: number; book?: number; sheet?: number };
+type PickResult = { stop: number; book?: number; sheet?: number };
 
 // Six distinct cinematographic transition profiles between the seven district stops
 const legChoreography = [

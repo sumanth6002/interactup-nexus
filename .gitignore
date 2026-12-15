@@ -17,4 +17,5 @@ test-results/
 playwright/.auth/
 
 # Entrant-owned submission documents
+*.docx
 /docs/*-Submission.docx
