@@ -8,22 +8,16 @@ import "./district-site.css";
 import "./district-finish.css";
 import { DistrictSite } from "../components/district-site";
 import { ArtworkMotion } from "../components/artwork-motion";
-
-const siteUrl = process.env.SITE_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
+import { sharedOpenGraph, sharedTwitter, siteUrl, socialTitle } from "../lib/site-metadata";
 
 export const metadata: Metadata = {
-  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
-  title: { default: "InteractUp · Experience Your Potential", template: "%s · InteractUp" },
+  metadataBase: new URL(siteUrl),
+  title: { default: socialTitle, template: "%s · InteractUp" },
   description: "Play the Delhi Market Challenge, practise real-world skills and find an InteractUp programme for your next move.",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/media/interactup-official.png" },
-  openGraph: {
-    title: { default: "InteractUp · Experience Your Potential", template: "%s · InteractUp" },
-    description: "A new digital experience for India’s student, professional and founder community.",
-    type: "website",
-    images: siteUrl ? [{ url: "/media/janpath-diorama.webp", alt: "Illustrated miniature Delhi market at dusk" }] : undefined,
-  },
-  twitter: { card: "summary_large_image" },
+  openGraph: sharedOpenGraph,
+  twitter: sharedTwitter,
 };
 export const viewport: Viewport = { themeColor: "#211823" };
 
