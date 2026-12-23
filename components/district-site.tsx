@@ -380,7 +380,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                         onPointerEnter={(event) => { if (event.pointerType === "mouse") motion.preview(href); }}
                         onFocus={() => motion.preview(href)}
                       >
-                        {name}
+                        <span>{name}</span>
                       </a>
                     ))}
                   </nav>

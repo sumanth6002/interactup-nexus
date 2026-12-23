@@ -44,6 +44,11 @@ function stage(main: HTMLElement | null) {
   }) ?? main?.querySelector<HTMLElement>(":scope > .world-workspace");
 }
 
+function stageElements(node: HTMLElement) {
+  // Keep the station panel fixed to the viewport during route animations.
+  return node.matches(".district-chapter-grid") ? node.querySelectorAll(".district-heading, .district-panel") : [node];
+}
+
 function mark(element: HTMLElement | null, attribute: string, value?: string) {
   if (value === undefined) element?.removeAttribute(attribute);
   else element?.setAttribute(attribute, value);
@@ -68,10 +73,10 @@ export function useStudioMotion(
     const nav = readElement(guides);
     if (!nav) return;
     const key = studioDestination(requested.current ?? hover.current ?? current.current);
-    const target = key ? nav.querySelector<HTMLElement>('[data-destination="' + key + '"]') : null;
-    if (target?.offsetWidth) {
-      nav.style.setProperty("--guide-x", target.offsetLeft + "px");
-      nav.style.setProperty("--guide-length", String(target.offsetWidth));
+    const label = key ? nav.querySelector('[data-destination="' + key + '"] > span')?.getBoundingClientRect() : null;
+    if (label?.width) {
+      nav.style.setProperty("--guide-x", label.left - nav.getBoundingClientRect().left + "px");
+      nav.style.setProperty("--guide-length", label.width + "px");
       mark(nav, "data-rail-visible", "");
     } else {
       mark(nav, "data-rail-visible");
@@ -102,10 +107,12 @@ export function useStudioMotion(
     if (!node || !source) return;
     mark(source, "data-route-phase", "leaving");
     const distance = signOfTravel(from, to) * (matchMedia("(max-width: 760px)").matches ? 9 : 19);
-    active.current.push(node.animate(
-      [{ translate: "0 0", scale: "1", opacity: 1 }, { translate: -distance + "px 6px", scale: ".988", opacity: .69 }],
-      { duration: 150, easing: "cubic-bezier(.45,0,.62,1)", fill: "forwards" },
-    ));
+    for (const element of stageElements(node)) {
+      active.current.push(element.animate(
+        [{ translate: "0 0", scale: "1", opacity: 1 }, { translate: -distance + "px 6px", scale: ".988", opacity: .69 }],
+        { duration: 150, easing: "cubic-bezier(.45,0,.62,1)", fill: "forwards" },
+      ));
+    }
   }, [main, shell]);
 
   function navigate(to: string, perform: () => void) {
@@ -150,11 +157,12 @@ export function useStudioMotion(
     const distance = signOfTravel(from, pathname) * arrival.distance * (matchMedia("(max-width: 760px)").matches ? 12 : 28);
     const hero = panel.querySelector(".editorial-hero-copy");
     const parts = hero ? [...hero.children, ...panel.querySelectorAll(".editorial-plate")] : [];
-    const motion = panel.animate(
-      [{ translate: distance + "px " + arrival.drop + "px", scale: ".991", opacity: .76 }, { translate: "0 0", scale: "1", opacity: 1 }],
-      { duration: 445, easing: ease },
-    );
-    active.current.push(motion);
+    for (const element of stageElements(panel)) {
+      active.current.push(element.animate(
+        [{ translate: distance + "px " + arrival.drop + "px", scale: ".991", opacity: .76 }, { translate: "0 0", scale: "1", opacity: 1 }],
+        { duration: 445, easing: ease },
+      ));
+    }
     parts.forEach((part, index) => {
       const object = part.classList.contains("editorial-plate");
       active.current.push(part.animate(
@@ -162,8 +170,8 @@ export function useStudioMotion(
         { duration: 400, delay: 30 + 33 * index, easing: ease, fill: "backwards" },
       ));
     });
-    const finish = active.current.at(-1) ?? motion;
-    void finish.finished.then(() => {
+    const finish = active.current.at(-1);
+    void finish?.finished.then(() => {
       if (source.getAttribute("data-route-phase") === "entering") mark(source, "data-route-phase");
       active.current = [];
     }).catch(() => {});

@@ -64,12 +64,12 @@
 .district-chapter[data-docked] .district-heading .district-kicker {background:#251b28d9;border-color:#bb967785}
 .district-panel-dock {display:contents}
 @media (min-width:761px) {
-  .district-chapter-grid {--station-gutter:clamp(2rem,4.3svh,5rem);padding-top:var(--station-gutter)}
   .district-panel-dock {
-    position:sticky;top:var(--district-top);align-self:start;display:grid;align-items:safe center;
-    margin-top:calc(0px - var(--station-gutter));min-height:calc(var(--district-height) - var(--district-dock));
-    padding-block:.75rem;
+    position:fixed;inset:var(--district-top) 0 var(--district-dock);width:inherit;margin-inline:auto;
+    display:grid;grid-template-columns:inherit;grid-template-rows:minmax(0,1fr);column-gap:inherit;
+    align-items:center;padding-block:.75rem;
   }
+  .district-panel-dock > .district-panel {grid-column:2;max-height:100%;overflow:auto}
 }
 @media (prefers-reduced-motion:no-preference) {
   html:has(.district-site:not([data-interior],[data-overview])) {scroll-snap-type:y proximity}
@@ -79,10 +79,11 @@
   .district-heading .district-kicker {transition:background-color 240ms,border-color 240ms}
   .district-chapter[data-current] :is(.district-heading,.district-panel) {
     opacity:var(--chapter-reveal,1);
-    translate:0 calc(12px * (1 - var(--chapter-reveal,1)));
   }
+  .district-chapter[data-current] .district-heading {translate:0 calc(12px * (1 - var(--chapter-reveal,1)))}
   @media (max-width:760px) {
     .district-heading {position:relative;top:auto}
+    .district-chapter[data-current] .district-panel {translate:0 calc(12px * (1 - var(--chapter-reveal,1)))}
     .district-chapter[data-current]:not([data-docked]) .district-panel {
       filter:blur(calc(2px * (1 - var(--chapter-reveal,1))));
     }

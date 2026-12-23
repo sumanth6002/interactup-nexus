@@ -36,6 +36,34 @@ test("the station title holds its position while the camera is parked", async ({
   expect(visibleTitles).toBe(1);
 });
 
+test("all seven desktop station panels stay centered as the page scrolls", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#district-library");
+  const route = page.getByRole("navigation", { name: "District stops" });
+  for (const link of await route.getByRole("link").all()) {
+    await link.click();
+    const chapter = page.locator(new URL((await link.getAttribute("href"))!, page.url()).hash);
+    await expect(chapter).toHaveAttribute("data-current", "true");
+    const panel = chapter.locator(".district-panel");
+    const origin = await page.evaluate(() => scrollY);
+
+    for (const offset of [0, 180, 85]) {
+      const position = await page.evaluate((y) => {
+        scrollTo({ top: y, behavior: "instant" });
+        return scrollY;
+      }, origin + offset);
+      if (offset !== 0) expect(position - origin).toBeGreaterThan(35);
+      await expect.poll(() => panel.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const header = document.querySelector(".world-header")!.getBoundingClientRect();
+        const dock = document.querySelector(".district-dock")!.getBoundingClientRect();
+        const center = (header.bottom + dock.top) / 2;
+        return Math.abs(box.top + box.height / 2 - center);
+      })).toBeLessThan(12);
+    }
+  }
+});
+
 test("dock selection and back restore immediately while a top link can fly", async ({ baseURL }) => {
   const browser = await chromium.launch({
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,

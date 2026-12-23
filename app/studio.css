@@ -61,12 +61,14 @@ html:has(.district-site) {scrollbar-color:#74767d var(--studio-base)}
 .world-guides a {padding:.68rem .43rem;font-size:clamp(.77rem,1.15vw,.94rem);font-weight:650;color:var(--studio-muted);background:none;border:0}
 .world-guides a[aria-current],.world-guides a:hover,.world-guides a:focus-visible {background:none;color:var(--studio-text)}
 .world-guides a::before {display:none}
-.world-guides a::after {background:var(--studio-rose);bottom:.31rem;left:.43rem;right:.43rem;height:1px}
+.world-guides a::after {
+  background:var(--studio-rose);bottom:calc(50% - 20px);left:.43rem;right:.43rem;height:2px;transform-origin:center;
+}
 .world-guides[data-rail-ready] a::after {display:none}
 .world-guide-rail {
-  position:absolute;left:0;bottom:calc(50% - 20px);height:2px;width:1px;border-radius:1px;background:var(--studio-rose);
-  transform:translate3d(var(--guide-x,0px),0,0) scaleX(var(--guide-length,1));transform-origin:left center;opacity:0;
-  pointer-events:none;transition:transform 360ms var(--studio-ease),opacity var(--studio-quick) var(--studio-ease);
+  position:absolute;left:0;bottom:calc(50% - 20px);height:2px;width:var(--guide-length,0px);border-radius:1px;background:var(--studio-rose);
+  transform:translateX(var(--guide-x,0px));opacity:0;pointer-events:none;
+  transition:transform 360ms var(--studio-ease),width 360ms var(--studio-ease),opacity var(--studio-quick) var(--studio-ease);
 }
 .world-guides[data-rail-visible] .world-guide-rail {opacity:1}
 .world-header-actions {gap:.5rem}

@@ -29,6 +29,11 @@ test("studio destinations choreograph a shared header, exit and arrival", async 
     await expect(shell).toHaveAttribute("data-qa-phases", /leaving.*entering/);
     await expect(nav.getByRole("link", { name: label })).toHaveAttribute("aria-current", "page");
     await expect(nav.locator(".world-guide-rail")).toHaveCSS("opacity", "1");
+    await expect.poll(() => nav.evaluate((element) => {
+      const rail = element.querySelector(".world-guide-rail")!.getBoundingClientRect();
+      const label = element.querySelector('[aria-current="page"] > span')!.getBoundingClientRect();
+      return Math.max(Math.abs(rail.left - label.left), Math.abs(rail.right - label.right));
+    })).toBeLessThan(1);
   }
   await page.goBack();
   await expect(page).toHaveURL(/colleges\/$/);
