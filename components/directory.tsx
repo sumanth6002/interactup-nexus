@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Bookmark, Check, MoveUpRight } from "lucide-react";
 import { audiences, categories, programmes } from "../data/programmes";
-import { Action, Field } from "./primitives";
+import { Field } from "./primitives";
 import { emptySaved, isStrings, savedKey, useLocal } from "../lib/local";
 
 export function SaveProgramme({ slug }: { slug: string }) {
@@ -35,14 +35,14 @@ export function Directory({ explorer = false }: { explorer?: boolean }) {
   return <div className="wrap content">
     <div className="directory-controls">
       <Field label="Search programmes"><input type="search" placeholder="Search by name or topic" value={query} onChange={(e) => setQuery(e.target.value)} /></Field>
-      <Field label="Category"><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></Field>
       <Field label="Audience"><select value={audience} onChange={(e) => setAudience(e.target.value)}><option value="">All audiences</option>{audiences.map((item) => <option key={item}>{item}</option>)}</select></Field>
-      <Field label="Interest or skill"><select value={skill} onChange={(e) => setSkill(e.target.value)}><option value="">All skills</option>{interests.map((item) => <option key={item}>{item}</option>)}</select></Field>
     </div>
-    {explorer && <div className="two">
-      <Field label="Format"><select value={format} onChange={(e) => setFormat(e.target.value)}><option value="">All formats</option>{formats.map((item) => <option key={item}>{item}</option>)}</select></Field>
-      <label className="choice"><input type="checkbox" checked={eligibility} onChange={(e) => setEligibility(e.target.checked)} /> Show programmes with published eligibility</label>
-    </div>}
+    <details className="directory-extra"><summary>More filters</summary><div className="directory-controls">
+      <Field label="Category"><select value={category} onChange={(e) => setCategory(e.target.value)}><option value="">All categories</option>{categories.map((item) => <option key={item}>{item}</option>)}</select></Field>
+      <Field label="Interest or skill"><select value={skill} onChange={(e) => setSkill(e.target.value)}><option value="">All skills</option>{interests.map((item) => <option key={item}>{item}</option>)}</select></Field>
+      {explorer && <><Field label="Format"><select value={format} onChange={(e) => setFormat(e.target.value)}><option value="">All formats</option>{formats.map((item) => <option key={item}>{item}</option>)}</select></Field>
+        <label className="choice"><input type="checkbox" checked={eligibility} onChange={(e) => setEligibility(e.target.checked)} /> Published eligibility</label></>}
+    </div></details>
     <div className="actions"><p role="status">{results.length} {results.length === 1 ? "programme" : "programmes"} found</p><button className="text-link" onClick={reset}>Clear filters</button>{explorer && <span className="mono">{compare.length} / 3 selected to compare</span>}</div>
     {comparing.length > 0 && <section className="panel tone-glacier stack" aria-label="Programme comparison">
       <h2>Compare programmes</h2>
@@ -62,6 +62,5 @@ export function Directory({ explorer = false }: { explorer?: boolean }) {
       </section>;
     })}</div>
     {!results.length && <p className="note">Try broadening your filters or searching for a different skill.</p>}
-    {!explorer && <div className="actions"><Action href="/pathways/" kind="outline">Open Opportunity Explorer</Action></div>}
   </div>;
 }

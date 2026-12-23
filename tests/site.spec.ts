@@ -2,10 +2,11 @@ import { expect, test, chromium } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFile } from "node:fs/promises";
 import { programmes } from "../data/programmes";
+import { stories, storyHref } from "../data/stories";
 
-const routes = ["/", "/programmes/", "/experiences/", "/experiences/speak/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/immersion/", "/institutions/", "/pathways/", "/passport/", "/community/", "/community/table/", "/community/chapter/", "/about/", "/join/", "/live-projects/", "/opportunities/", "/partners/", "/privacy/", "/offline/", ...programmes.map((p) => "/programmes/" + p.slug + "/")];
+const routes = ["/", "/programmes/", "/experiences/", "/experiences/speak/", "/experiences/market/", "/experiences/pitch/", "/experiences/admack/", "/immersion/", "/institutions/", "/pathways/", "/passport/", "/community/", "/community/table/", "/community/chapter/", "/about/", "/join/", "/live-projects/", "/opportunities/", "/partners/", "/privacy/", "/offline/", "/colleges/", "/stories/", ...programmes.map((p) => "/programmes/" + p.slug + "/"), ...stories.map((story) => storyHref(story.slug))];
 test("each entry point serves a pre-rendered page with unique metadata and one h1", async ({ browser, baseURL }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false, serviceWorkers: "block" });
   const page = await context.newPage();
   const titles = new Set<string>();
@@ -245,7 +246,7 @@ test("all requested widths preserve page width and hero text", async ({ page }) 
     await page.goto("/");
     await page.evaluate(() => document.fonts.ready);
     const actual = await page.evaluate(() => {
-      const first = document.querySelector(".district-heading h1")!;
+      const first = document.querySelector(".district-intro h1")!;
       const range = document.createRange(); range.selectNodeContents(first);
       return { page: document.documentElement.scrollWidth, title: range.getBoundingClientRect().right };
     });
@@ -274,8 +275,8 @@ test("programme facts and participation terms align and wrap at desktop and phon
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/programmes/startup-group/");
-    await expect(page.locator(".programme-facts li")).toHaveText(["Founders", "Students"]);
-    await expect(page.locator(".programme-terms dd")).toHaveText(Array(3).fill("Confirm with InteractUp"));
+    await expect(page.locator(".programme-facts dd")).toHaveText(["Founders, Students", "Founder network"]);
+    await expect(page.getByRole("link", { name: "Open official registration" })).toHaveAttribute("href", /forms\.gle/);
     expect(await page.locator(".programme-detail").evaluate((detail) =>
       Array.from(detail.querySelectorAll<HTMLElement>("dd, h2, h3")).every((element) => element.scrollWidth <= element.clientWidth + 1),
     )).toBe(true);

@@ -1,13 +1,38 @@
-import { Action, PageHeader, Stat } from "../../components/primitives";
+import { DistrictPlate, EditorialHero, EvidenceLink } from "../../components/editorial";
+import { Action } from "../../components/primitives";
 import { ImpactGraphic } from "../../components/previews";
 import { communityReach, official } from "../../data/official";
-export const metadata = { title: "About", description: "Learn about InteractUp’s mission, campus reach and National Core Committee." };
+import { featuredStories } from "../../data/stories";
+import { editorialMetadata } from "../../lib/site-metadata";
+
+export const metadata = editorialMetadata("About InteractUp", "Learn how InteractUp brings students, professionals and founders together through speaking, entrepreneurship and community participation.", "/about/");
+
 export default function About() {
-  return <><PageHeader label="About InteractUp" title="Experience your potential." copy="InteractUp connects students, working professionals and founders through public speaking, career development, entrepreneurship and community participation." tone="cherry" />
-  <section className="wrap content panels"><div className="stack"><h2>Community reach</h2><p>InteractUp brings people together through peer learning, field projects, campus partnerships and international youth exchanges.</p>
-    <div className="two"><Stat label="Community members across India" value={communityReach.members} /><Stat label="Campus reach" value={communityReach.campuses} /></div>
-    <p className="source-note">Figures published by InteractUp. <a href={official.home}>View the source</a></p>
-    <div className="actions"><Action href="/programmes/" kind="outline">See the programme directory</Action><Action href="/opportunities/#event-recaps" kind="text">Explore event recaps</Action></div></div><ImpactGraphic /></section>
-  <section className="tone-glacier"><div className="wrap content stack"><h2>National Core Committee</h2><p>Students and alumni help run programmes and coordinate campus partnerships. See the official directory for published profiles and tenure information.</p><Action href={official.committee} kind="outline" external>View the official committee directory</Action></div></section>
-  <section className="wrap content stack"><h2>District credits</h2><p>The Janpath textile handcart was generated with <a href="https://www.meshy.ai/">Meshy</a> and simplified and recolored for this site. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p></section></>;
+  return <>
+    <EditorialHero category="About InteractUp" title="Practise together. Put it to work." lead="InteractUp connects students, professionals and founders through speaking, leadership, entrepreneurship and community participation."
+      plate={<DistrictPlate scene="map" caption="InteractUp District · Seven places to explore" eager />}>
+      <div className="actions"><Action href="/programmes/">Explore programmes</Action><Action href={official.home} kind="outline" external>Official InteractUp</Action></div>
+    </EditorialHero>
+    <section className="wrap editorial-section editorial-split" aria-labelledby="about-proof">
+      <div><h2 id="about-proof">See the work</h2><p>Explore speaking rounds, practical work and international dialogue through InteractUp’s own reports.</p></div>
+      <div>{featuredStories.map((story) => <EvidenceLink story={story} key={story.slug} />)}</div>
+    </section>
+    <section className="editorial-band" aria-labelledby="about-team">
+      <div className="wrap editorial-section editorial-split">
+        <h2 id="about-team">National Core Committee</h2><div><p>InteractUp’s official directory publishes information on its student and alumni leadership.</p><Action href={official.committee} kind="text" external>View the official directory</Action></div>
+      </div>
+    </section>
+    <div className="wrap editorial-section">
+      <details className="immersion-circuit">
+        <summary>Published community reach</summary>
+        <div className="editorial-split">
+          <p>InteractUp’s website reported {communityReach.members} members and {communityReach.campuses} campus reach in December 2026. The dots illustrate the lower bound of the published campus figure. <a href={official.home}>See the original figures</a>.</p>
+          <ImpactGraphic />
+        </div>
+      </details>
+    </div>
+    <section className="wrap editorial-section editorial-split" aria-label="Credits">
+      <h2>District credits</h2><p>The Janpath textile handcart uses geometry from <a href="https://www.meshy.ai/">Meshy</a>, simplified and recoloured for this site. <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+    </section>
+  </>;
 }

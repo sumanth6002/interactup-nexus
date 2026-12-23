@@ -43,7 +43,7 @@ function RoomAction({ stop, title, onClick }: { stop: number; title: string; onC
 
 function SpeakingEntry() {
   return <div className="room-interaction">
-    <p className="room-prompt">Practise with the live microphone meter and save a Voice Receipt.</p>
+    <p className="room-prompt">Try an impromptu prompt with a timer or microphone.</p>
     <a className="district-action" href="/experiences/speak/" data-world-control={districtIndex.arena}>
       Open Speaking Arena <ArrowRight size={17} aria-hidden />
     </a>
@@ -122,7 +122,7 @@ function LibraryShelf() {
   const programme = programmes[index];
   const pinned = saved.includes(programme.slug);
   return <div className="room-interaction">
-    <RoomSwap value={programme.slug}><div className="room-status"><span>Programme {index + 1} / {programmes.length}</span><strong>{programme.format}</strong></div>
+    <RoomSwap value={programme.slug}><div className="room-status"><span>{index + 1} of {programmes.length}</span><strong>{programme.format}</strong></div>
     <a className="room-prompt" href={`/programmes/${programme.slug}/`}>{programme.name}</a>
     <p className="room-feedback">{programme.description}</p></RoomSwap>
     <RoomAction stop={districtIndex.library} title="Browse next programme" onClick={() => setCue(districtIndex.library, (index + 1) % programmes.length)} />

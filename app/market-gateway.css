@@ -25,7 +25,7 @@
 }
 .district-kicker {display:flex;align-items:center;gap:.7rem;color:var(--butter);margin-bottom:.6rem}
 .district-kicker::before {content:"";width:1.35rem;height:1px;background:currentColor}
-.district-heading h1,.district-heading h2,.district-overview h2 {
+.district-heading h2,.district-overview h2 {
   margin-left:-.04em;font-size:clamp(3.5rem,7.45vw,8rem);line-height:.9;letter-spacing:-.055em;
   font-variation-settings:"wdth" 82;text-wrap:initial;text-shadow:0 3px 24px #1c141e;
 }
@@ -107,13 +107,13 @@
 }
 @media (max-width:950px) {
   .district-chapter-grid {grid-template-columns:minmax(0,1fr) minmax(300px,345px);gap:1.5rem}
-  .district-heading h1,.district-heading h2 {font-size:clamp(3.1rem,7.5vw,5.35rem)}
+  .district-heading h2 {font-size:clamp(3.1rem,7.5vw,5.35rem)}
   .district-heading em {display:inline-block}
 }
 @media (max-width:760px) {
   .district-chapter-grid {display:flex;flex-direction:column;align-items:stretch;gap:0;padding-top:.95rem;padding-bottom:calc(var(--district-dock) + 1.35rem)}
   .district-heading {align-self:stretch}
-  .district-heading h1,.district-heading h2,.district-overview h2 {font-size:clamp(2.85rem,9.8vw,4.75rem)}
+  .district-heading h2,.district-overview h2 {font-size:clamp(2.85rem,9.8vw,4.75rem)}
   .district-lead {font-size:.91rem;margin-top:.55rem}
   .district-kicker {font-size:.62rem;margin-bottom:.38rem}
   .district-vignette {background:linear-gradient(0deg,#1c141e 0%,#1c141eae 30%,transparent 64%,#211823b8 100%)}

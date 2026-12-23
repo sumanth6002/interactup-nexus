@@ -8,7 +8,7 @@ test("all seven stops remain inside the same world through the end of the homepa
   const stops = ["Library", "Workshop", "Arena", "Market", "Immersion", "Campus", "Welcome"];
   await expect(route.getByRole("link")).toHaveText(stops.map((name, i) => "0" + (i + 1) + name));
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link"))
-    .toHaveText(["Programmes", "Experience Lab", "Delhi Immersion", "Community"]);
+    .toHaveText(["Programmes", "Events & Stories", "For Colleges", "For Brands"]);
   for (const [i, stop] of stops.entries()) {
     await route.getByRole("link", { name: stop, exact: true }).click();
     await expect(world).toHaveAttribute("data-district-stop", String(i));
@@ -21,9 +21,9 @@ test("all seven stops remain inside the same world through the end of the homepa
 
 test("the station title holds its position while the camera is parked", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#district-library");
   const library = page.locator("#district-library");
-  const title = library.getByRole("heading", { level: 1 });
+  const title = library.getByRole("heading", { name: "Programme Library" });
   await expect(library).toHaveAttribute("data-docked", "");
   const top = (await title.boundingBox())!.y;
   const origin = await page.evaluate(() => scrollY);
@@ -59,10 +59,10 @@ test("dock selection and back restore immediately while a top link can fly", asy
     await expect(scene.getByRole("button", { name: "On model: View next landmark" })).toBeVisible();
     await expect(page.locator("body")).toHaveAttribute("data-camera-flights", "0");
     await page.goBack();
-    await expect(page.locator("#district-library")).toHaveAttribute("data-current", "true");
+    await expect(page.locator(".district-site")).toHaveAttribute("data-intro", "true");
     await expect(page.locator("body")).toHaveAttribute("data-camera-flights", "0");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Community" }).click();
-    await expect(page).toHaveURL(/community\/$/);
+    await page.getByRole("link", { name: "Join InteractUp", exact: true }).click();
+    await expect(page).toHaveURL(/join\/$/);
     await expect(page.locator("body")).not.toHaveAttribute("data-camera-flights", "0");
   } finally {
     await browser.close();
@@ -73,7 +73,7 @@ test("touch swipes travel forward and reverse through the world", async ({ brows
   const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
   try {
     const page = await context.newPage();
-    await page.goto("/");
+    await page.goto("/#district-library");
     const cdp = await context.newCDPSession(page);
     async function swipe(from: number, to: number) {
       const x = 10;
@@ -94,4 +94,32 @@ test("touch swipes travel forward and reverse through the world", async ({ brows
   } finally {
     await context.close();
   }
+});
+
+test("the home introduction leads into the first of seven stations and can be revisited", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const shell = page.locator(".district-site");
+  const intro = page.locator(".district-introduction");
+  const library = page.getByRole("heading", { name: "Programme Library" });
+  await expect(intro.getByRole("heading", { level: 1, name: "InteractUp" })).toBeInViewport();
+  await expect(intro.getByText("Experience your potential.", { exact: true })).toBeVisible();
+  await expect(intro.getByRole("link", { name: "For Colleges" })).toHaveAttribute("href", "/colleges/");
+  await expect(intro.getByRole("link", { name: "For Brands" })).toHaveAttribute("href", "/partners/");
+  await expect(page.getByRole("navigation", { name: "District stops" }).locator("[aria-current]")).toHaveCount(0);
+  await expect(page.locator(".district-chapter")).toHaveCount(7);
+  await intro.getByRole("link", { name: "Explore the District" }).press("Enter");
+  await expect(page).toHaveURL(/#district-library$/);
+  await expect(library).toBeInViewport();
+  await expect(library).toBeFocused();
+  await expect(library).toHaveCSS("outline-style", "none");
+  await expect(library).toHaveCSS("text-decoration-line", "underline");
+  expect(await library.evaluate((heading) => {
+    const workshop = document.getElementById("district-workshop-title")!;
+    return getComputedStyle(heading).font === getComputedStyle(workshop).font;
+  })).toBe(true);
+  await expect(shell).not.toHaveAttribute("data-intro");
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(shell).toHaveAttribute("data-intro", "true");
+  await expect(intro.getByRole("heading", { level: 1 })).toBeInViewport();
 });

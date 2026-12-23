@@ -19,8 +19,9 @@ const pages = ["/", "/programmes/", "/experiences/", "/experiences/market/", "/e
 const media = [
   "/media/interactup-official.png", "/media/interactup-mark.webp", "/media/delhi.webp", "/manifest.webmanifest",
   "/media/district-market.webp", "/media/janpath-textile-cart.glb", "/media/district-arena.webp", "/media/district-immersion.webp",
-  "/media/district-campus.webp", "/media/district-workshop.webp", "/media/district-library.webp",
+  "/media/district-campus.webp", "/media/district-workshop.webp", "/media/district-library.webp", "/media/hero-library.webp",
   "/media/district-welcome.webp", "/media/district-map.webp",
+  "/media/district-opening-wide.webp", "/media/district-opening-portrait.webp", "/media/district-opening-compact.webp",
 ];
 const staticFiles = (await readdir(join(root, "_next/static"), { recursive: true, withFileTypes: true }))
   .filter((file) => file.isFile() && !file.name.endsWith(".map"))

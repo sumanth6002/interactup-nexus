@@ -31,8 +31,18 @@ test("Experience Lab stations transition seamlessly in one persistent 3D world",
     expect(await canvas?.evaluate((el) => el === document.querySelector(".district-scene canvas"))).toBe(true);
 
     // Rapid interrupted navigation: click Pitch, immediately click AdMack before flight finishes
+    await scene.evaluate((element) => {
+      const shell = element.closest(".district-site")!;
+      const observer = new MutationObserver(() => {
+        if (shell.getAttribute("data-lab-station") !== "pitch") return;
+        element.setAttribute("data-first-pitch-mode", element.querySelector("canvas")?.dataset.sceneMode ?? "");
+        observer.disconnect();
+      });
+      observer.observe(shell, { attributes: true, attributeFilter: ["data-lab-station"] });
+    });
     await switcher.getByRole("link", { name: "Pitch" }).click();
     await switcher.getByRole("link", { name: "AdMack" }).click();
+    await expect(scene).toHaveAttribute("data-first-pitch-mode", "pitch");
     await expect(page).toHaveURL(/experiences\/admack\/$/);
     await expect(page.locator(".district-site")).toHaveAttribute("data-lab-station", "admack");
     expect(await canvas?.evaluate((el) => el === document.querySelector(".district-scene canvas"))).toBe(true);
@@ -72,13 +82,13 @@ test("Experience Lab stations transition seamlessly in one persistent 3D world",
     // Verify interactive Library books, Workshop brief sheets, and Welcome compact profile switcher
     await page.goto("/#district-library");
     await page.locator("#district-library").getByRole("button", { name: "Browse next programme" }).click();
-    await expect(page.locator("#district-library")).toContainText("Programme 2 / 15");
+    await expect(page.locator("#district-library").getByRole("link", { name: "InteractUp Professionals" })).toBeVisible();
     await page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Workshop" }).click();
     await page.locator("#district-workshop").getByRole("button", { name: "Swap campaign brief" }).click();
     await expect(page.locator("#district-workshop")).toContainText("Local maker");
     await page.getByRole("navigation", { name: "District stops" }).getByRole("link", { name: "Welcome" }).click();
     await page.locator("#district-welcome").getByRole("button", { name: "Institutions" }).click();
-    await expect(page.locator("#district-welcome")).toContainText("Build a starting itinerary");
+    await expect(page.locator("#district-welcome").getByRole("link", { name: "Explore college partnerships" })).toHaveAttribute("href", "/colleges/");
 
     expect(errors).toEqual([]);
   } finally {

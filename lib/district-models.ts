@@ -103,6 +103,7 @@ export function createDistrictModels(scene: THREE.Scene, onAssetReady: () => voi
     if (!street) {
       street = createJanpathStreet();
       street.position.copy(market.position);
+      street.visible = false;
       scene.add(street);
       batchStaticDetails(street, new Set());
     }

@@ -1,6 +1,6 @@
 import { chromium, expect, test } from "@playwright/test";
 
-test("the starting scene uses a sharp standby graphic without a fallback image", async ({ page }) => {
+test("the starting scene shows unlabelled opening artwork before hydration", async ({ page }) => {
   let loadScripts!: () => void;
   const scripts = new Promise<void>((resolve) => { loadScripts = resolve; });
   await page.route("**/_next/static/chunks/*.js", async (route) => {
@@ -11,10 +11,51 @@ test("the starting scene uses a sharp standby graphic without a fallback image",
     await page.goto("/", { waitUntil: "commit" });
     const scene = page.locator(".district-scene");
     await expect(scene).toHaveAttribute("data-world", "loading");
-    await expect(scene.locator(".district-fallback")).toHaveCSS("background-image", "none");
-    await expect(scene.locator(".district-standby")).toBeVisible();
+    const plate = scene.locator(".district-opening-plate img");
+    await expect(plate).toBeVisible();
+    await expect.poll(() => plate.evaluate((image) => new URL((image as HTMLImageElement).currentSrc, location.href).pathname)).toBe("/media/district-opening-wide.webp");
+    await expect.poll(() => plate.evaluate((image) => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+    await expect(scene.locator(".district-standby, .district-fallback").first()).toBeHidden();
+    await expect(scene.locator(".overview-pin")).toHaveCount(0);
   } finally {
     loadScripts();
+  }
+});
+
+test("homepage type and actions keep their layout while external fonts load", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  let release = () => {};
+  let externalFonts: Promise<void>;
+  await page.route("**/*.woff2", async (route) => {
+    await externalFonts;
+    await route.continue();
+  });
+  const intro = page.locator(".district-intro-copy");
+  const positions = () => intro.evaluate((copy) => Array.from(copy.querySelectorAll(":scope > *, a, a svg"), (element) => {
+    const rect = ({ x, y, width, height }: DOMRect) => [x, y, width, height];
+    const contents = document.createRange();
+    contents.selectNodeContents(element);
+    return [rect(element.getBoundingClientRect()), ...Array.from(contents.getClientRects(), rect)];
+  }));
+
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    externalFonts = new Promise<void>((resolve) => { release = resolve; });
+    try {
+      await page.setViewportSize(viewport);
+      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await expect(intro.getByRole("heading", { name: "InteractUp" })).toBeVisible();
+      await expect.poll(() => intro.evaluate(() => Array.from(document.fonts)
+        .filter((face) => face.family.includes("District First Paint") && face.status === "loaded")
+        .map((face) => face.family))).toEqual(expect.arrayContaining([
+        "District First Paint Display", "District First Paint Sans", "District First Paint Serif",
+      ]));
+      const before = await positions();
+      release();
+      await page.evaluate(() => document.fonts.ready);
+      expect(await positions()).toEqual(before);
+    } finally {
+      release();
+    }
   }
 });
 
@@ -85,7 +126,7 @@ test("the mobile rooms plan a route, run a circle, preview a brief and save a pr
     await route.getByRole("link", { name: "Welcome" }).tap();
     const welcome = page.locator("#district-welcome");
     await welcome.getByRole("button", { name: "Institutions" }).tap();
-    await expect(welcome.getByRole("link", { name: "Open Institution Studio" })).toHaveAttribute("href", "/institutions/");
+    await expect(welcome.getByRole("link", { name: "Explore college partnerships" })).toHaveAttribute("href", "/colleges/");
     await welcome.getByRole("link", { name: "Open Growth Passport" }).tap();
     await expect(page.getByText("Campus Commons circle", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: programme, exact: true })).toBeVisible();

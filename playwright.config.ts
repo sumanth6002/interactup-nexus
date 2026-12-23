@@ -13,6 +13,8 @@ export default defineConfig({
   use: {
     browserName: "chromium",
     channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+    // WebGL scenarios launch their own Chromium instances with SwiftShader.
+    launchOptions: process.env.QA_FALLBACK === "1" ? { args: ["--disable-webgl"] } : undefined,
     baseURL: externalServer || "http://127.0.0.1:4173",
     trace: "retain-on-failure",
   },

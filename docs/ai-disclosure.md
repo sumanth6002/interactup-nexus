@@ -3,7 +3,7 @@
 OpenAI Codex helped research public sources, write and review code, design interfaces, create tests, prepare documentation and examine rendered results. OpenAI’s built-in image-generation tool produced the editorial artwork. The source images were converted to WebP for delivery. The illustrations depict editorial scenes rather than records of InteractUp participants or events.
 
 - `public/media/delhi.webp` (shipped). The prompt specified a wide risograph collage of Delhi’s India Gate from a low perspective and Connaught Place colonnades on the right. It requested thin map lines, one Butter sun, architectural forms in Cherry and dark Ink, Glacier backdrop and tactile halftone grain. It excluded people, words, numbers and logos.
-- `public/media/interactup-district-og-v2.png` (shipped) provides the 1200 × 630 social preview card for the 7-station 3D district.
+- `public/media/social-district.jpg` provides the 1200 × 630 social preview card. The earlier `interactup-district-og-v2.png` is still available for previous shares.
 - Retired editorial assets (`megaphone.webp`, `megaphone-small.webp`, `documentary-triptych.webp`, and `janpath-diorama.webp`) were generated for earlier concepts and removed from `public/media/` once the 3D district scenes and `interactup-district-og-v2.png` replaced them. Their historical prompts are preserved below for transparency.
 
 ### Documentary triptych prompt (retired asset)

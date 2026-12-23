@@ -8,43 +8,51 @@ import { boothCost, marketDays, marketGoal, marketGoods, marketOpeningCash, mark
 import { districtIndex, districtStops } from "../lib/district-stops";
 import { useActiveStop, useDistrictDisplay } from "./district-site";
 import { roomInteractions } from "./district-interactions";
+import { storyHref } from "../data/stories";
 
 const defaultChoice: MarketChoice = { good: 0, price: 22, pitch: 0 };
 const chapters = {
   arena: {
-    title: ["Take the", "mic."], summary: "Find your footing before you step on stage.",
-    feature: "Microphone practice",
-    primary: null, secondary: ["/programmes/fluency/", "Explore fluency sessions"],
+    title: ["Take the", "mic."], summary: "Practise thinking and speaking under time pressure.",
+    feature: "Speaking practice",
+    primary: null, secondary: [storyHref("intense-speaking-battle"), "See the Speaking Battle"],
   },
   immersion: {
-    title: ["Take it", "outside."], summary: "Explore three Delhi landmarks and plan your cohort visit.",
-    feature: "Plan the route",
+    title: ["Take it", "outside."], summary: "Follow the Delhi route from briefing to fieldwork.",
+    feature: "Explore the route",
     primary: null, secondary: ["/immersion/", "Explore Delhi Immersion"],
   },
   campus: {
-    title: ["Pull up", "a chair."], summary: "Start a peer discussion or plan a chapter for your campus.",
-    feature: "Take a seat",
-    primary: ["/community/table/", "Host a discussion"], secondary: ["/community/chapter/", "Plan a campus chapter"],
-    extra: ["/community/", "Explore the community"],
+    title: ["Pull up", "a chair."], summary: "Try the kind of conversation a campus club can host.",
+    feature: "A peer discussion",
+    primary: ["/community/table/", "Host a discussion"], secondary: ["/colleges/", "Start a campus chapter"],
   },
   workshop: {
-    title: ["Put ideas", "to work."], summary: "Try a brief, build a pitch or take on a live project.",
-    feature: "On the workbench",
-    primary: ["/experiences/", "Open the Experience Lab"], secondary: ["/live-projects/", "Explore live projects"],
+    title: ["Put ideas", "to work."], summary: "Turn an open brief into something you can make or pitch.",
+    feature: "Try a brief",
+    primary: ["/experiences/", "Open the Experience Lab"], secondary: [storyHref("consulting-pitch-extempore"), "See a real pitch session"],
   },
   library: {
-    title: ["Find your", "way in."], summary: "Free speaking and leadership for students, professionals and founders. Practise with peers, join live projects or start a campus chapter.",
-    feature: "Browse the shelf",
-    primary: ["/programmes/", "Browse programmes"], secondary: ["/pathways/", "Compare opportunities"],
-    extra: ["/opportunities/", "Competitions & events"],
+    title: ["Programme", "Library"], summary: "",
+    feature: "Programme Library",
+    primary: null, secondary: ["/programmes/", "Browse all programmes"],
   },
   welcome: {
-    title: ["Make your", "move."], summary: "Find an entry point that fits what you want to do.",
-    feature: "Find your starting point",
-    primary: ["/join/", "Join InteractUp"], secondary: ["/passport/", "Open Growth Passport"],
-    extra: ["/about/", "About InteractUp"],
+    title: ["Make your", "move."], summary: "Choose the InteractUp path that fits your plans.",
+    feature: "Choose your path",
+    primary: null, secondary: ["/join/", "Join or contact InteractUp"], extra: ["/passport/", "Open Growth Passport"],
   },
 } as const;
+
+function StationHeading({ id, title, summary, kicker }: {
+  id: string; title: readonly [string, string]; summary?: string; kicker?: string;
+}) {
+  return <div className="district-heading">
+    {kicker && <p className="district-kicker">{kicker}</p>}
+    <h2 id={id} tabIndex={-1}>{title[0]} <em>{title[1]}</em></h2>
+    {summary && <p className="district-lead">{summary}</p>}
+  </div>;
+}
 
 export function MarketGateway() {
   const action = useRef<HTMLButtonElement>(null);
@@ -108,11 +116,8 @@ export function MarketGateway() {
       <section key="district-market" className="district-chapter" id="district-market" aria-labelledby="district-market-title"
         data-current={active === districtIndex.market || undefined}>
         <div className="wrap district-chapter-grid">
-          <div className="district-heading">
-            <p className="district-kicker">New Delhi · Janpath Market</p>
-            <h2 id="district-market-title" tabIndex={-1}>Run the <em>market.</em></h2>
-            <p className="district-lead">Turn 360 credits into 450 across three crowds.</p>
-          </div>
+          <StationHeading id="district-market-title" kicker="New Delhi · Janpath Market" title={["Run the", "market."]}
+            summary="Learn how pricing changes demand. Start with 360 fictional credits and aim for 450." />
           <div className="district-panel-dock">
             <div className="market-ticket-ui district-panel" inert={active !== districtIndex.market}>
               <div className="market-ticket-top">
@@ -160,21 +165,39 @@ export function MarketGateway() {
       </section>;
 
   return <div className="market-gateway district-chapters" aria-label="InteractUp District">
+      <section className="district-introduction" aria-labelledby="district-intro-title">
+        <div className="wrap district-intro">
+          <div className="district-intro-copy">
+            <h1 id="district-intro-title" tabIndex={-1}>Interact<span>Up</span></h1>
+            <p className="district-intro-tagline">Experience your potential.</p>
+            <p className="district-lead">A community connecting students, professionals and founders through leadership, speaking, entrepreneurship and real-world experiences.</p>
+            <div className="district-intro-links">
+              <a className="district-intro-explore" href="#district-library" onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                const library = document.getElementById("district-library");
+                if (!library) return;
+                event.preventDefault();
+                if (location.hash !== "#district-library") history.pushState(null, "", "#district-library");
+                const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+                library.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+                library.querySelector("h2")?.focus({ preventScroll: true });
+              }}>Explore the District <ArrowRight size={16} aria-hidden /></a>
+              <a href="/colleges/">For Colleges <ArrowUpRight size={14} aria-hidden /></a>
+              <a href="/partners/">For Brands <ArrowUpRight size={14} aria-hidden /></a>
+            </div>
+          </div>
+        </div>
+      </section>
       {districtStops.map((target, index) => {
         if (target.key === "market") return marketChapter;
         const chapter = chapters[target.key];
         const Interaction = roomInteractions[target.key];
-        const Title = index === 0 ? "h1" : "h2";
         return <section key={target.id} className="district-chapter" id={target.id} aria-labelledby={target.id + "-title"} data-current={active === index || undefined}>
           <div className="wrap district-chapter-grid">
-            <div className="district-heading">
-              <p className="district-kicker">{target.name}</p>
-              <Title id={target.id + "-title"} tabIndex={-1}>{chapter.title[0]} <em>{chapter.title[1]}</em></Title>
-              <p className="district-lead">{chapter.summary}</p>
-            </div>
+            <StationHeading id={target.id + "-title"} title={chapter.title} summary={chapter.summary} />
             <div className="district-panel-dock">
               <div className="district-panel district-feature" inert={active !== index}>
-                <h3>{chapter.feature}</h3>
+                {index !== districtIndex.library && <h3>{chapter.feature}</h3>}
                 <Interaction />
                 {chapter.primary && <a className="district-secondary" href={chapter.primary[0]}>{chapter.primary[1]} <ArrowRight size={16} aria-hidden /></a>}
                 <a className="district-secondary" href={chapter.secondary[0]}>{chapter.secondary[1]} <ArrowUpRight size={15} aria-hidden /></a>

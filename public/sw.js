@@ -47,6 +47,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin ||
       url.pathname === "/sw.js" || url.pathname === "/offline-manifest.js") return;
+  if (request.destination === "video" || request.headers.has("range")) return;
 
   const preferCache = url.pathname.startsWith("/_next/static/");
   if (preferCache || request.mode === "navigate" || url.pathname.startsWith("/media/") || url.pathname.endsWith(".txt")) {

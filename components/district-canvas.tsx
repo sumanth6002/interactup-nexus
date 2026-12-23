@@ -1,9 +1,9 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { createDistrictRenderer, DistrictDisplay, OverviewPin } from "../lib/district-renderer";
-import { districtIndex, districtStops, labStation, type LabStationKey } from "../lib/district-stops";
+import { districtIndex, districtStops, isMarketPitchPassage, labStation, type LabStationKey } from "../lib/district-stops";
 import type { CameraNavigation } from "./district-site";
 
 type Props = {
@@ -14,6 +14,7 @@ type Props = {
   route: string;
   room: number | null;
   overview: boolean;
+  visible: boolean;
   onStopChange: (stop: number) => void;
   onSelect: (stop: number) => void;
   onCueSelect: (room: number, cue: number) => void;
@@ -38,6 +39,7 @@ export function DistrictCanvas({
   route,
   room,
   overview,
+  visible,
   onStopChange,
   onSelect,
   onCueSelect,
@@ -50,15 +52,20 @@ export function DistrictCanvas({
   const surface = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const redraw = useRef<() => void>(undefined);
+  const presentLabRoute = useRef<() => void>(undefined);
   const currentLab = labStation(route);
-  const read = useEffectEvent(() => ({ ...display, labStation: currentLab, cues, overview, route, room }));
+  const read = useEffectEvent(() => ({ ...display, labStation: currentLab, cues, overview, route, room, visible }));
   const reportStop = useEffectEvent((stop: number) => onStopChange(stop));
   const selectStop = useEffectEvent((stop: number) => onSelect(stop));
   const selectCue = useEffectEvent((targetRoom: number, cue: number) => onCueSelect(targetRoom, cue));
 
+  useLayoutEffect(() => {
+    presentLabRoute.current?.();
+  }, [route]);
+
   useEffect(() => {
     redraw.current?.();
-  }, [display, cues, overview, route]);
+  }, [display, cues, overview, route, visible]);
 
   useEffect(() => {
     const root = district.current;
@@ -76,6 +83,7 @@ export function DistrictCanvas({
     let lastRoute: string | undefined;
     let lastLab: LabStationKey | null = null;
     let renderer: ReturnType<typeof createDistrictRenderer> | undefined;
+    let hasPresentedFrame = false;
     let stopped = false;
     let lost = false;
     let frame = 0;
@@ -83,6 +91,8 @@ export function DistrictCanvas({
     let homeChapter = -1;
     let target = 0;
     let stop = 0;
+    let introTarget = 1;
+    let intro = 1;
     let overviewBlend = 0;
     let shot = -1;
     let sale = -1;
@@ -113,8 +123,10 @@ export function DistrictCanvas({
     let docked: HTMLElement | undefined;
     let paintedChapter = -1;
     let paintedReveal = "";
+    let paintedIntro = "";
     let snapCamera = true;
     let lastJump = navigation.current.jump;
+    let historyFrame = 0;
 
     let flightId = 0;
     let flightStartMs = 0;
@@ -123,7 +135,7 @@ export function DistrictCanvas({
 
     function render(time: number) {
       frame = 0;
-      if (!renderer || document.hidden) return;
+      if (!renderer || width < 2 || height < 2 || document.hidden || !read().visible) return;
       if (positionDirty) readPosition(false);
       const seconds = time / 1000;
       const rawDt = last > 0 ? seconds - last : 0.016;
@@ -167,23 +179,26 @@ export function DistrictCanvas({
         interior += (nextInterior - interior) * speed;
       }
       overviewBlend += (nextOverview - overviewBlend) * overviewSpeed;
+      intro = state.room === null ? intro + (introTarget - intro) * overviewSpeed : 0;
+      if (Math.abs(intro - introTarget) < .003) intro = introTarget;
       walk += (targetWalk - walk) * speed;
       landmark += (nextLandmark - landmark) * speed;
       x += (targetX - x) * speed;
       y += (targetY - y) * speed;
 
       const previousStop = current;
-      if (state.room === null) present(stop);
+      if (state.room === null) present(stop, intro);
       if (current !== previousStop || jump) socialAt = seconds;
       const age = seconds - saleAt;
       const elapsed = seconds - decisionAt;
       const cueAge = seconds - cueAt;
-      const travelling = inFlight || Math.abs(target - stop) > 0.008;
+      const travelling = inFlight || Math.abs(target - stop) > 0.008 || (intro > 0 && intro < 1);
       view!.toggleAttribute("data-travelling", travelling);
 
       renderer.draw({
         ...state,
         stop,
+        intro,
         overview: overviewBlend,
         age,
         elapsed,
@@ -200,6 +215,10 @@ export function DistrictCanvas({
         flightProgress,
         fromLab,
       });
+      if (!hasPresentedFrame && (intro < .999 || state.overview || renderer.readyForOpening())) {
+        hasPresentedFrame = true;
+        setWorld("ready");
+      }
 
       if (flightProgress >= 1 && flightStartMs > 0) {
         flightStartMs = 0;
@@ -207,7 +226,7 @@ export function DistrictCanvas({
 
       const panelAction = state.room === null && [districtIndex.library, districtIndex.workshop, districtIndex.welcome].includes(current);
       const anchor =
-        !panelAction && !state.overview && !inFlight && overviewBlend < 0.06 && Math.abs(stop - current) < 0.34
+        !panelAction && !state.overview && !inFlight && intro < .06 && overviewBlend < 0.06 && Math.abs(stop - current) < 0.34
           ? renderer.projectAnchor(current, state.labStation)
           : null;
       const button = anchor ? findAction(root, current) : null;
@@ -249,6 +268,7 @@ export function DistrictCanvas({
         (inFlight ||
           cueAge < 1.15 ||
           Math.abs(target - stop) +
+            Math.abs(introTarget - intro) +
             Math.abs(nextOverview - overviewBlend) +
             Math.abs(nextInterior - interior) +
             Math.abs(targetWalk - walk) +
@@ -266,7 +286,7 @@ export function DistrictCanvas({
     }
 
     function enqueue() {
-      if (renderer && !frame && !document.hidden) frame = requestAnimationFrame(render);
+      if (renderer && !frame && !document.hidden && read().visible) frame = requestAnimationFrame(render);
     }
 
     function chapterPosition() {
@@ -303,6 +323,7 @@ export function DistrictCanvas({
       }
       if (state.room !== null) {
         current = target = state.room;
+        introTarget = 0;
         const depth = Math.max(window.scrollY, root!.scrollTop);
         targetWalk = motion.matches ? 0 : Math.max(0, Math.min(depth / (height * 1.25), 1));
         if (requestFrame) enqueue();
@@ -310,16 +331,25 @@ export function DistrictCanvas({
       }
       if (!sections.length) return;
       targetWalk = 0;
-      const { chapter, ratio } = chapterPosition();
+      const { chapter, local, ratio } = chapterPosition();
+      const introFraction = local / Math.max(1, sections[0].offsetTop);
+      const previousIntro = introTarget;
       const previous = target;
+      introTarget = motion.matches ? Number(introFraction < 1) : 1 - smoothstep(introFraction, .03, .98);
       target = chapter + (motion.matches || chapter === sections.length - 1 ? 0 : smoothstep(ratio, .36, 1));
-      if (!renderer || motion.matches) present(chapter);
-      if (requestFrame && previous !== target) enqueue();
+      if (!renderer || motion.matches) present(chapter, introTarget);
+      if (requestFrame && (previous !== target || previousIntro !== introTarget)) enqueue();
     }
 
-    function present(progress: number) {
+    function present(progress: number, opening: number) {
       const chapter = Math.round(progress);
-      const reveal = (motion.matches ? 1 : 1 - smoothstep(Math.abs(progress - chapter), .10, .50)).toFixed(3);
+      const visibleIntro = smoothstep(opening, .52, 1).toFixed(3);
+      if (visibleIntro !== paintedIntro) {
+        root!.style.setProperty("--intro-copy", visibleIntro);
+        paintedIntro = visibleIntro;
+      }
+      const stationReveal = 1 - smoothstep(Math.abs(progress - chapter), .10, .50);
+      const reveal = (motion.matches ? 1 : stationReveal * (1 - smoothstep(opening, .01, .24))).toFixed(3);
       const section = sections[chapter];
       if (!section) return;
       if (docked && (docked !== section || reveal !== "1.000")) {
@@ -336,9 +366,10 @@ export function DistrictCanvas({
         docked = section;
       }
       current = chapter;
-      if (chapter !== homeChapter) {
-        homeChapter = chapter;
-        reportStop(chapter);
+      const visibleChapter = opening >= .24 ? -1 : chapter;
+      if (visibleChapter !== homeChapter) {
+        homeChapter = visibleChapter;
+        reportStop(visibleChapter);
       }
     }
 
@@ -352,7 +383,7 @@ export function DistrictCanvas({
       const state = read();
       if (state.room !== null || state.overview || motion.matches || sections.length < 2) return;
       const { chapter, local, start, next, ratio } = chapterPosition();
-      if (chapter === sections.length - 1) return;
+      if (local < sections[0].offsetTop || chapter === sections.length - 1) return;
       let destination: number;
       if (scrollDirection > 0 && ratio >= .67) {
         if (stacked.matches) {
@@ -399,8 +430,17 @@ export function DistrictCanvas({
       const section = document.getElementById(location.hash.slice(1));
       if (read().room === null && section?.classList.contains("district-chapter")) {
         section.scrollIntoView({ behavior: "instant" });
+        refresh();
+        return;
       }
-      refresh();
+      // The browser restores the scroll position after popstate on hashless entries.
+      // Read that position on the next frame before consuming the camera snap.
+      cancelAnimationFrame(historyFrame);
+      historyFrame = requestAnimationFrame(() => {
+        historyFrame = 0;
+        snapCamera = true;
+        refresh();
+      });
     }
 
     function resize() {
@@ -418,6 +458,10 @@ export function DistrictCanvas({
     }
     function move(event: PointerEvent) {
       if (event.pointerType !== "mouse" || !renderer) return;
+      if (intro > .05 && !read().overview) {
+        canvas!.style.cursor = "";
+        return;
+      }
       const cursor = point(event);
       const hit = renderer.pick(...cursor, !read().overview);
       const interactiveSub = hit && hit.stop === current && (hit.book !== undefined || hit.sheet !== undefined);
@@ -441,6 +485,7 @@ export function DistrictCanvas({
       enqueue();
     }
     function pick(event: MouseEvent) {
+      if (intro > .05 && !read().overview) return;
       const hit = renderer?.pick(...point(event), !read().overview);
       if (!hit) return;
       if (hit.stop === current && !read().overview) {
@@ -491,38 +536,47 @@ export function DistrictCanvas({
     canvas.addEventListener("click", pick);
     canvas.addEventListener("webglcontextlost", fallback);
     motion.addEventListener("change", updateMotion);
-    redraw.current = scroll;
+    redraw.current = () => {
+      startRenderer();
+      scroll();
+    };
+    presentLabRoute.current = () => {
+      if (isMarketPitchPassage(lastLab, read().labStation)) refresh();
+    };
     bindRefresh(refresh);
     top = Number.parseFloat(getComputedStyle(viewport).top) || 0;
     readPosition();
 
-    // Let the navigation and headline paint before building the first 3D frame.
-    let fontTimer = 0;
-    const openingPaint = requestAnimationFrame(() => {
-      const budget = new Promise<void>((resolve) => { fontTimer = window.setTimeout(resolve, 800); });
-      void Promise.race([document.fonts.ready, budget]).then(async () => {
-        window.clearTimeout(fontTimer);
-        if (stopped || lost) return;
-        const { createDistrictRenderer } = await import("../lib/district-renderer");
-        if (stopped || lost) return;
-        renderer = createDistrictRenderer(canvas, enqueue);
-        bindPrewarm((station) => renderer?.prewarmLab(station));
-        readPosition(false);
-        stop = target;
-        interior = read().room === null ? 0 : 1;
-        resize();
-        cancelAnimationFrame(frame);
-        render(performance.now());
-        setWorld("ready");
-      }).catch(() => {
-        if (!stopped) fallback();
+    let openingPaint = 0;
+    let booting = false;
+    function startRenderer() {
+      if (renderer || booting || lost || !read().visible) return;
+      booting = true;
+      // Import after the opening paint. Font loading and the scene can proceed independently.
+      openingPaint = requestAnimationFrame(() => {
+        void import("../lib/district-renderer").then(({ createDistrictRenderer }) => {
+          booting = false;
+          if (stopped || lost || !read().visible) return;
+          renderer = createDistrictRenderer(canvas!, enqueue);
+          bindPrewarm((station) => renderer?.prewarmLab(station));
+          readPosition(false);
+          stop = target;
+          intro = introTarget;
+          interior = read().room === null ? 0 : 1;
+          resize();
+          cancelAnimationFrame(frame);
+          render(performance.now());
+        }).catch(() => {
+          if (!stopped) fallback();
+        });
       });
-    });
+    }
+    startRenderer();
 
     return () => {
       stopped = true;
       cancelAnimationFrame(openingPaint);
-      window.clearTimeout(fontTimer);
+      cancelAnimationFrame(historyFrame);
       observer.disconnect();
       actions.disconnect();
       cancelAnimationFrame(frame);
@@ -540,6 +594,7 @@ export function DistrictCanvas({
       canvas.removeEventListener("webglcontextlost", fallback);
       motion.removeEventListener("change", updateMotion);
       redraw.current = undefined;
+      presentLabRoute.current = undefined;
       bindRefresh(undefined);
       bindPrewarm(undefined);
     };
@@ -551,6 +606,12 @@ export function DistrictCanvas({
         <span />
       </div>
       <div className="district-fallback" aria-hidden="true" />
+      {route === "/" && <picture className="district-opening-plate">
+        <source media="(max-aspect-ratio: 5/4) and (max-height: 720px)" srcSet="/media/district-opening-compact.webp" width={666} height={612} />
+        <source media="(max-aspect-ratio: 5/4)" srcSet="/media/district-opening-portrait.webp" width={792} height={792} />
+        {/* Native picture selects one pre-rendered camera frame before hydration. */}
+        <img src="/media/district-opening-wide.webp" alt="" width={1620} height={810} fetchPriority="high" />
+      </picture>}
       <canvas ref={canvasRef} aria-hidden="true" />
       <div className="district-vignette" aria-hidden="true" />
       {world === "ready" && overview && overviewPins.length > 0 && (

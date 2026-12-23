@@ -15,9 +15,9 @@ export const districtIndex = Object.fromEntries(order.map((key, index) => [key, 
 
 export const districtGuides = [
   ["Programmes", rooms.library.open],
-  ["Experience Lab", rooms.workshop.open],
-  ["Delhi Immersion", rooms.immersion.open],
-  ["Community", rooms.campus.open],
+  ["Events & Stories", "/stories/"],
+  ["For Colleges", "/colleges/"],
+  ["For Brands", "/partners/"],
 ] as const;
 
 const routes: [Room, string[]][] = [
@@ -26,7 +26,7 @@ const routes: [Room, string[]][] = [
   ["library", ["programmes", "pathways"]],
   ["workshop", ["experiences", "live-projects"]],
   ["immersion", ["immersion", "institutions"]],
-  ["campus", ["community", "opportunities"]],
+  ["campus", ["community", "opportunities", "stories", "colleges"]],
 ];
 
 export const labStations = [
@@ -38,6 +38,10 @@ export const labStations = [
 ] as const;
 
 export type LabStationKey = typeof labStations[number]["key"];
+
+export function isMarketPitchPassage(from: LabStationKey | null, to: LabStationKey | null | undefined) {
+  return (from === "market" && to === "pitch") || (from === "pitch" && to === "market");
+}
 
 export function labStation(pathname: string): LabStationKey | null {
   const path = pathname.replace(/^\/|\/$/g, "");

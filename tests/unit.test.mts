@@ -97,7 +97,7 @@ test("canvas text uses the available width and preserves blank lines", () => {
 
 test("the service worker preserves live responses through cache failures", async () => {
   const worker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
-  let fetchHandler: ((event: { request: { method: string; url: string; mode: string }; respondWith: (response: Promise<Response>) => void }) => void) | undefined;
+  let fetchHandler: ((event: { request: Pick<Request, "method" | "url" | "mode" | "destination" | "headers">; respondWith: (response: Promise<Response>) => void }) => void) | undefined;
   let cacheUnavailable = false;
   runInNewContext(worker, {
     self: {
@@ -118,11 +118,15 @@ test("the service worker preserves live responses through cache failures", async
   });
   assert.ok(fetchHandler);
   for (const path of ["/programmes/", "/_next/static/example.js"]) {
-    const event = { request: { method: "GET", url: "https://example.com" + path, mode: "navigate" } };
+    const event = { request: { method: "GET", url: "https://example.com" + path, mode: "navigate" as const, destination: "" as const, headers: new Headers() } };
     for (const state of [false, true]) {
       cacheUnavailable = state;
       const response = await new Promise<Response>((resolve) => fetchHandler!({ ...event, respondWith: resolve }));
       assert.equal(await response.text(), "live");
     }
   }
+  fetchHandler({
+    request: new Request("https://example.com/media/clip.mp4", { headers: { range: "bytes=0-1023" } }),
+    respondWith: () => assert.fail("Partial media responses should bypass the cache"),
+  });
 });

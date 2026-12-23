@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { createDistrictModels, locations } from "./district-models";
-import { districtIndex, type LabStationKey } from "./district-stops";
+import { districtIndex, isMarketPitchPassage, type LabStationKey } from "./district-stops";
 import type { StallDemand } from "./district-market";
 import { drawJanpathShoppers } from "./janpath-shoppers";
 import {
@@ -26,6 +26,7 @@ export type DistrictDisplay = {
 
 type Frame = DistrictDisplay & {
   stop: number;
+  intro: number;
   x: number;
   y: number;
   age: number;
@@ -69,6 +70,13 @@ const legChoreography = [
   { arcLift: 2.3, lateralSweep: -2.7, fovBoost: 3.8, rollAmp: -0.019, dollyIn: 0.8 }, // Campus -> Welcome
 ] as const;
 
+// The opening plates use these reference frames, with overscan around each crop.
+const openingShots = {
+  wide: { width: 1440, height: 828, fov: 36.6, x: -.185, y: .01 },
+  portrait: { width: 390, height: 780, fov: 48, x: -.015, y: -.08 },
+  compact: { width: 360, height: 576, fov: 60, x: -.015, y: -.118 },
+} as const;
+
 // Heroic camera choreography per Delhi landmark (India Gate, Connaught Place, Janpath)
 const delhiLandmarkViews = [
   { panX: 0.0, panZ: -0.75, camX: 0.25, camY: -0.35, camZ: -2.15 },
@@ -83,14 +91,17 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   const rendererName = debugRenderer ? String(context.getParameter(debugRenderer.UNMASKED_RENDERER_WEBGL)) : "";
   const software = /swiftshader|llvmpipe|software|basic render|\bwarp\b/i.test(rendererName);
   const renderer = new THREE.WebGLRenderer({ canvas, context });
+  const portraitOpening = matchMedia("(max-aspect-ratio: 5/4)");
+  const compactOpening = matchMedia("(max-height: 720px)");
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.48;
   renderer.shadowMap.enabled = !software;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#211823");
-  const fog = new THREE.FogExp2("#211823", 0.027);
+  const districtAir = "#17191d";
+  scene.background = new THREE.Color(districtAir);
+  const fog = new THREE.FogExp2(districtAir, 0.027);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(39, 1, 0.08, 115);
   const ray = new THREE.Raycaster();
@@ -115,7 +126,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
 
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(260, 260),
-    new THREE.MeshStandardMaterial({ color: "#241928", roughness: 0.92, metalness: 0.18 }),
+    new THREE.MeshStandardMaterial({ color: "#202227", roughness: 0.92, metalness: 0.18 }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.45;
@@ -136,6 +147,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     scene.add(shadow);
   }
 
+  let openingArtReady = false;
   const {
     displays,
     marketStreet,
@@ -156,7 +168,10 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     accents,
     landmarkMaterials,
     illuminatedSeats,
-  } = createDistrictModels(scene, onAssetReady);
+  } = createDistrictModels(scene, () => {
+    openingArtReady = true;
+    onAssetReady();
+  });
 
   let arenaRoom: ReturnType<typeof createArenaAuditorium> | undefined;
   let pitchRoom: ReturnType<typeof createPitchStudio> | undefined;
@@ -167,6 +182,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       arenaRoom = createArenaAuditorium();
       const [ax, ay, az] = locations[districtIndex.arena];
       arenaRoom.group.position.set(ax, ay, az);
+      arenaRoom.group.visible = false;
       scene.add(arenaRoom.group);
     }
     return arenaRoom;
@@ -177,6 +193,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       pitchRoom = createPitchStudio();
       const [wx, wy, wz] = locations[districtIndex.workshop];
       pitchRoom.group.position.set(wx, wy, wz);
+      pitchRoom.group.visible = false;
       scene.add(pitchRoom.group);
     }
     return pitchRoom;
@@ -187,6 +204,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       creativeRoom = createCreativeAtelier();
       const [wx, wy, wz] = locations[districtIndex.workshop];
       creativeRoom.group.position.set(wx, wy, wz);
+      creativeRoom.group.visible = false;
       scene.add(creativeRoom.group);
     }
     return creativeRoom;
@@ -239,15 +257,16 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
   const daylight = ["#ffb47a", "#f6aacb", "#a6dbff"].map((color) => new THREE.Color(color));
   const marketLighting = ["#e6af8f", "#e6a985", "#a381a9"].map((color) => new THREE.Color(color));
   const districtLighting = new THREE.Color("#ffcc9b");
+  const overviewLighting = new THREE.Color("#ffe7d2");
   const arenaLighting = new THREE.Color("#ffdcb8");
   const pitchLighting = new THREE.Color("#f9dfb9");
   const creativeLighting = new THREE.Color("#dff2ff");
-  const backdrop = new THREE.Color("#211823");
+  const backdrop = new THREE.Color(districtAir);
   const streetSky = new THREE.Color("#533949");
   const arenaSky = new THREE.Color("#1f1625");
   const pitchSky = new THREE.Color("#241927");
   const creativeSky = new THREE.Color("#252230");
-  const transitionMist = new THREE.Color("#322033");
+  const transitionMist = new THREE.Color("#302a32");
 
   let cartRequested = false;
   let disposed = false;
@@ -267,7 +286,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     shiftX: 0,
     shiftY: 0,
     fogDensity: 0.027,
-    fogColor: new THREE.Color("#211823"),
+    fogColor: new THREE.Color(districtAir),
     keyColor: new THREE.Color("#ffcc9b"),
   };
   let hasLivePose = false;
@@ -402,6 +421,7 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
               : "district";
 
     const flying = !frame.reduced && frame.flightId > 0 && frame.flightProgress < 1;
+    const matchRooms = isMarketPitchPassage(frame.fromLab, frame.labStation);
     if (frame.flightId !== lastFlightId) {
       lastFlightId = frame.flightId;
       if (hasLivePose && !frame.reduced) {
@@ -421,12 +441,22 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
           (frame.fromLab === "pitch" && frame.labStation === "admack")
             ? 1
             : -1;
+        if (matchRooms) {
+          // Keep the outgoing framing, but place that pose around the incoming set.
+          const [mx, , mz] = locations[districtIndex.market];
+          const [px, , pz] = locations[districtIndex.workshop];
+          const direction = frame.labStation === "pitch" ? 1 : -1;
+          desired.set((px - mx) * direction, 0, (pz - mz) * direction);
+          flightStart.pos.add(desired);
+          flightStart.look.add(desired);
+          currentSweep = direction;
+        }
       } else {
         flightStart = null;
       }
     }
 
-    const desiredMode = flying && frame.flightProgress < 0.48 ? activeLabMode : targetMode;
+    const desiredMode = flying && !matchRooms && frame.flightProgress < 0.48 ? activeLabMode : targetMode;
     applyShellVisibility(desiredMode);
 
     // Delhi landmark orbital camera choreography
@@ -551,6 +581,34 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       .lerp(pitchLighting, pitchView)
       .lerp(creativeLighting, creativeView);
 
+    const opening = frame.intro * (1 - blend);
+    if (opening > 0) {
+      const portrait = portraitOpening.matches;
+      const shot = portrait ? (compactOpening.matches ? openingShots.compact : openingShots.portrait) : openingShots.wide;
+      const shotScale = Math.min(width / shot.width, height / shot.height);
+      const openingFov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(shot.fov / 2)) * height / (shot.height * shotScale)));
+      aim.set(-5, 0, portrait ? -15 : -14);
+      desired.set(portrait ? 7 : 30, portrait ? 32 : 29, portrait ? 35 : 25);
+      cp1.lerpVectors(desired, position, .28);
+      cp1.x += portrait ? 2.2 : 5.1;
+      cp1.y = THREE.MathUtils.lerp(desired.y, position.y, .19);
+      cp2.lerpVectors(desired, position, .73);
+      cp2.x += portrait ? 1.7 : 2.6;
+      cp2.y = position.y + 2;
+      bezierCurve.v0.copy(desired);
+      bezierCurve.v1.copy(cp1);
+      bezierCurve.v2.copy(cp2);
+      bezierCurve.v3.copy(position);
+      bezierCurve.getPoint(1 - opening, position);
+      look.lerp(aim, opening);
+      destFov = THREE.MathUtils.lerp(destFov, openingFov, opening);
+      destShiftX = THREE.MathUtils.lerp(destShiftX, shot.x * shot.width * shotScale / width, opening);
+      destShiftY = THREE.MathUtils.lerp(destShiftY, shot.y * shot.height * shotScale / height, opening);
+      destRoll -= Math.sin(Math.PI * opening) * .024;
+      destFogDensity = THREE.MathUtils.lerp(destFogDensity, .0095, opening);
+      destKeyColor.lerp(overviewLighting, opening);
+    }
+
     if (flying && flightStart) {
       const u = Math.max(0, Math.min(1, frame.flightProgress));
       const eased = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
@@ -560,8 +618,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       if (flightDist > 0.01) curvePerp.set(-curveDir.z, 0, curveDir.x).normalize();
       else curvePerp.set(1, 0, 0);
 
-      const lift = 3.8 + Math.min(4.0, flightDist * 0.18);
-      const sweep = currentSweep * Math.min(4.4, 1.8 + flightDist * 0.18);
+      const lift = matchRooms ? .52 : 3.8 + Math.min(4.0, flightDist * 0.18);
+      const sweep = currentSweep * (matchRooms ? .62 : Math.min(4.4, 1.8 + flightDist * 0.18));
       const apexY = Math.max(flightStart.pos.y, position.y) + lift;
 
       cp1.lerpVectors(flightStart.pos, position, 0.33).addScaledVector(curvePerp, sweep);
@@ -580,11 +638,11 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       destShiftY = THREE.MathUtils.lerp(flightStart.shiftY, destShiftY, eased);
 
       const arcPulse = Math.sin(Math.PI * eased);
-      destFov = THREE.MathUtils.lerp(flightStart.fov, 39, eased) + arcPulse * 6.5;
+      destFov = THREE.MathUtils.lerp(flightStart.fov, destFov, eased) + arcPulse * (matchRooms ? 1.4 : 6.5);
       destRoll = THREE.MathUtils.lerp(flightStart.roll, 0, eased) + arcPulse * 0.032 * currentSweep;
 
-      destFogDensity = THREE.MathUtils.lerp(flightStart.fogDensity, destFogDensity, eased) + arcPulse * 0.02;
-      destFogColor.copy(flightStart.fogColor).lerp(destFogColor, eased).lerp(transitionMist, arcPulse * 0.38);
+      destFogDensity = THREE.MathUtils.lerp(flightStart.fogDensity, destFogDensity, eased) + arcPulse * (matchRooms ? .004 : .02);
+      if (!matchRooms) destFogColor.lerp(flightStart.fogColor, 1 - eased).lerp(transitionMist, arcPulse * .38);
       destKeyColor.copy(flightStart.keyColor).lerp(destKeyColor, eased);
     } else if (!flying) {
       flightStart = null;
@@ -603,6 +661,8 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
     fog.color.copy(destFogColor);
     (scene.background as THREE.Color).copy(destFogColor);
     key.color.copy(destKeyColor);
+    key.intensity = THREE.MathUtils.lerp(3.05, 3.54, opening);
+    key.shadow.intensity = 1 - opening;
 
     livePose.pos.copy(position);
     livePose.look.copy(look);
@@ -708,11 +768,13 @@ export function createDistrictRenderer(canvas: HTMLCanvasElement, onAssetReady: 
       renderer.shadowMap.needsUpdate = true;
     }
     renderer.render(scene, camera);
+    if (canvas.dataset.sceneMode !== activeLabMode) canvas.dataset.sceneMode = activeLabMode;
   }
 
   return {
     resize,
     draw,
+    readyForOpening: () => openingArtReady,
     prewarmLab,
     projectAnchor(index: number, labStation?: LabStationKey | null) {
       if (index === districtIndex.workshop && labStation === "pitch") {

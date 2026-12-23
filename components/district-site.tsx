@@ -18,14 +18,21 @@ import {
 } from "react";
 import { official } from "../data/official";
 import type { DistrictDisplay } from "../lib/district-renderer";
-import { districtGuides, districtIndex, districtRoom, districtStops, labStation, labStations, type LabStationKey } from "../lib/district-stops";
+import { districtGuides, districtRoom, districtStops, labStation, labStations, type LabStationKey } from "../lib/district-stops";
 import { DistrictCanvas } from "./district-canvas";
+import { studioDestination, useStudioMotion } from "./studio-motion";
 
 const marketDisplay = createContext<(display: DistrictDisplay) => void>(() => {});
 const labTelemetry = createContext<(patch: Pick<DistrictDisplay, "arena" | "pitch" | "creative">) => void>(() => {});
 const roomDisplay = createContext<(room: number, cue: number) => void>(() => {});
 const roomCueValues = createContext<Readonly<Record<number, number>>>({});
 const activeStop = createContext(0);
+const destinationArt: Readonly<Record<string, string>> = {
+  "/programmes/": "/media/hero-library.webp",
+  "/stories/": "/media/hero-arena.webp",
+  "/colleges/": "/media/hero-campus.webp",
+  "/partners/": "/media/hero-workshop.webp",
+};
 
 export function useDistrictDisplay() {
   return useContext(marketDisplay);
@@ -78,6 +85,8 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const main = useRef<HTMLElement>(null);
+  const shell = useRef<HTMLDivElement>(null);
+  const guides = useRef<HTMLElement>(null);
   const mapToggle = useRef<HTMLButtonElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
   const pendingStop = useRef<number | null>(null);
@@ -96,7 +105,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
   const [navigating, startNavigation] = useTransition();
   const [mapPage, setMapPage] = useState<string | null>(null);
   const [menuPage, setMenuPage] = useState<string | null>(null);
-  const [homeStop, setHomeStop] = useState(0);
+  const [homeStop, setHomeStop] = useState(-1);
   const [display, setDisplay] = useState<DistrictDisplay>({ good: 0, round: 0, sold: null });
   const [labData, setLabData] = useState<Pick<DistrictDisplay, "arena" | "pitch" | "creative">>({});
   const updateLab = useCallback((patch: Pick<DistrictDisplay, "arena" | "pitch" | "creative">) => {
@@ -108,8 +117,11 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     setCues((prior) => (prior[room] === cue ? prior : { ...prior, [room]: cue }));
   }, []);
   const home = pathname === "/";
+  const editorial = /^\/(programmes|colleges|partners|stories|opportunities|live-projects|immersion|about)(\/|$)/.test(pathname);
+  const destination = studioDestination(pathname);
   const room = home ? null : districtRoom(pathname);
-  const stop = room ?? homeStop;
+  const introducing = home && homeStop < 0;
+  const stop = room ?? Math.max(0, homeStop);
   const overview = mapPage === pathname;
   const mobileMenuOpen = menuPage === pathname;
   const station = districtStops[stop];
@@ -132,6 +144,12 @@ export function DistrictSite({ children }: { children: ReactNode }) {
       }
       warmed.current.add(href);
       router.prefetch(href, { onInvalidate: () => warmed.current.delete(href) });
+      const artwork = destinationArt[href];
+      if (artwork) {
+        const image = new window.Image();
+        image.src = artwork;
+        void image.decode().catch(() => {});
+      }
     },
     [router],
   );
@@ -173,7 +191,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     };
   }, [home]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (pendingPage.current !== pathname && pendingPage.current !== pathname + "/") return;
     pendingPage.current = null;
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -182,6 +200,8 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
     else main.current?.querySelector("h1")?.focus({ preventScroll: true });
   }, [pathname]);
+
+  const motion = useStudioMotion(pathname, main, shell, guides);
 
   useEffect(() => {
     if (!overview && !mobileMenuOpen) return;
@@ -220,6 +240,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
     const hash = "#" + districtStops[index].id;
     cameraNavigation.current.flyTo = null;
     if (home) {
+      motion.cancel();
       cameraNavigation.current.jump++;
       if (location.hash !== hash) history.pushState(null, "", hash);
       scrollToStop(index, focus);
@@ -229,8 +250,10 @@ export function DistrictSite({ children }: { children: ReactNode }) {
         location.assign(new URL("/" + hash, location.origin));
         return;
       }
-      pendingStop.current = index;
-      startNavigation(() => router.push("/" + hash, { scroll: false }));
+      motion.navigate("/", () => {
+        pendingStop.current = index;
+        startNavigation(() => router.push("/" + hash, { scroll: false }));
+      });
     }
   }
 
@@ -249,9 +272,12 @@ export function DistrictSite({ children }: { children: ReactNode }) {
       Boolean(
         event.target.closest(".world-guides, .nav-join, .world-mobile-drawer, .lab-switcher, .lab-entry, .district-action, .district-secondary, .world-workspace"),
       );
-    cameraNavigation.current.flyTo = shouldFly ? target.pathname : null;
-    if (target.pathname !== location.pathname) pendingPage.current = target.pathname;
-    startNavigation(() => router.push(target.pathname + target.search + target.hash, { scroll: false }));
+    motion.navigate(target.pathname, () => {
+      pendingStop.current = null;
+      cameraNavigation.current.flyTo = shouldFly ? target.pathname : null;
+      if (target.pathname !== location.pathname) pendingPage.current = target.pathname;
+      startNavigation(() => router.push(target.pathname + target.search + target.hash, { scroll: false }));
+    });
   }
 
   function prepareLink(element: EventTarget | null) {
@@ -275,10 +301,14 @@ export function DistrictSite({ children }: { children: ReactNode }) {
           <roomCueValues.Provider value={cues}>
             <activeStop.Provider value={homeStop}>
             <div
+              ref={shell}
               className="district-site"
+              data-portal={destination ?? undefined}
               data-district-stop={stop}
+              data-intro={introducing || undefined}
               data-overview={overview || undefined}
               data-interior={!home || undefined}
+              data-editorial={editorial || undefined}
               data-room={locationName}
               data-room-key={station.key}
               data-lab-station={currentLab ?? undefined}
@@ -300,6 +330,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                   route={pathname}
                   room={room}
                   overview={overview}
+                  visible={!editorial || overview}
                   onStopChange={setHomeStop}
                   onSelect={selectStop}
                   onCueSelect={showCue}
@@ -326,6 +357,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                   </div>
                 )}
               </div>
+              <div className="studio-environment" aria-hidden="true" />
               <header className="world-header">
                 <div className="wrap world-header-inner">
                   {/* Native links keep direct and offline navigation available. */}
@@ -336,17 +368,17 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                       Interact<span className="brand-up">Up</span>
                     </span>
                   </a>
-                  <nav className="world-guides" aria-label="Main">
-                    {districtGuides.map(([name, href], index) => (
+                  <nav ref={guides} className="world-guides" aria-label="Main" onPointerLeave={() => motion.preview(null)}
+                    onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) motion.preview(null); }}>
+                    <span className="world-guide-rail" aria-hidden="true" />
+                    {districtGuides.map(([name, href]) => (
                       <a
                         href={href}
                         key={href}
-                        data-index={`0${index + 1}`}
-                        data-room-active={
-                          (home && (index === 1 ? stop >= districtIndex.workshop && stop <= districtIndex.market : station.open === href)) ||
-                          undefined
-                        }
-                        aria-current={pathname.startsWith(href) ? "page" : undefined}
+                        data-destination={studioDestination(href)}
+                        aria-current={destination === studioDestination(href) ? "page" : undefined}
+                        onPointerEnter={(event) => { if (event.pointerType === "mouse") motion.preview(href); }}
+                        onFocus={() => motion.preview(href)}
                       >
                         {name}
                       </a>
@@ -385,10 +417,12 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                 {mobileMenuOpen && (
                   <nav id="mobile-world-nav" className="world-mobile-drawer wrap" aria-label="Mobile navigation">
                     {districtGuides.map(([name, href]) => (
-                      <a key={href} href={href} aria-current={pathname.startsWith(href) ? "page" : undefined}>
+                      <a key={href} href={href} aria-current={destination === studioDestination(href) ? "page" : undefined}>
                         {name}
                       </a>
                     ))}
+                    <a href="/experiences/">Experience Lab</a>
+                    <a href="/community/">Community</a>
                     <a href="/passport/" aria-current={pathname.startsWith("/passport/") ? "page" : undefined}>
                       Growth Passport
                     </a>
@@ -415,7 +449,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                       >
                         <ArrowLeft size={15} aria-hidden /> {locationName}
                       </a>
-                      <button
+                      {!editorial && <button
                         type="button"
                         onClick={() => {
                           setMapPage(pathname);
@@ -423,7 +457,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                         }}
                       >
                         View district <Map size={15} aria-hidden />
-                      </button>
+                      </button>}
                     </div>
                     {currentLab && (
                       <nav className="lab-switcher" aria-label="Experience Lab stations">
@@ -439,7 +473,8 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                       </nav>
                     )}
                     {children}
-                    <footer className="world-workspace-footer">
+                    <footer className={editorial ? "world-workspace-footer editorial-footer" : "world-workspace-footer"}>
+                      {editorial && <a href="/about/">About InteractUp</a>}
                       <a href="/passport/">Growth Passport</a>
                       <a href="/privacy/">Privacy &amp; local data</a>
                       <a href={official.home}>
@@ -455,7 +490,7 @@ export function DistrictSite({ children }: { children: ReactNode }) {
                     <a
                       key={item.id}
                       href={"/#" + item.id}
-                      aria-current={stop === index && !overview ? "location" : undefined}
+                      aria-current={stop === index && !overview && !introducing ? "location" : undefined}
                       onClick={(event) => {
                         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !navigator.onLine) return;
                         event.preventDefault();

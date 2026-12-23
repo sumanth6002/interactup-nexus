@@ -13,15 +13,15 @@ export const siteUrl = (
 
 export const socialTitle = "InteractUp · Experience Your Potential";
 const socialDescription =
-  "A new digital experience for India’s student, professional and founder community.";
+  "Explore speaking, leadership and live projects. Find InteractUp programmes and ways for colleges and brands to collaborate.";
 
 const socialPreviewImage = {
-  url: `${siteUrl}/media/interactup-district-og-v2.png`,
-  secureUrl: `${siteUrl}/media/interactup-district-og-v2.png`,
-  type: "image/png",
+  url: `${siteUrl}/media/social-district.jpg`,
+  secureUrl: `${siteUrl}/media/social-district.jpg`,
+  type: "image/jpeg",
   width: 1200,
   height: 630,
-  alt: "InteractUp Nexus — Interactive 3D District featuring the Programme Library, Project Workshop, Speaking Arena, Janpath Market, Delhi Immersion, Campus Commons, and Welcome Desk.",
+  alt: "InteractUp · Experience your potential. The District Programme Library on graphite.",
 } as const;
 
 export const sharedOpenGraph: NonNullable<Metadata["openGraph"]> = {
@@ -32,6 +32,22 @@ export const sharedOpenGraph: NonNullable<Metadata["openGraph"]> = {
   type: "website",
   images: [socialPreviewImage],
 };
+
+export function editorialMetadata(title: string, description: string, path: string, image = "district"): Metadata {
+  const preview = {
+    ...socialPreviewImage,
+    url: `${siteUrl}/media/social-${image}.jpg`,
+    secureUrl: `${siteUrl}/media/social-${image}.jpg`,
+    alt: `InteractUp · ${title}. An illustration from the InteractUp District.`,
+  };
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { ...sharedOpenGraph, title: `${title} · InteractUp`, description, url: siteUrl + path, images: [preview] },
+    twitter: { card: "summary_large_image", title, description, images: [{ url: preview.url, alt: preview.alt }] },
+  };
+}
 
 export const sharedTwitter: NonNullable<Metadata["twitter"]> = {
   card: "summary_large_image",

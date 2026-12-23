@@ -46,7 +46,7 @@
   content:"";position:absolute;z-index:-1;inset:-1.1rem -2rem -1.35rem -2.4rem;pointer-events:none;
   background:radial-gradient(ellipse at 16% 25%,#211823ef 9%,#211823a8 53%,transparent 78%);
 }
-.district-heading h1,.district-heading h2 {
+.district-heading h2 {
   color:#fff6ed;text-shadow:0 2px 3px #21121f,0 8px 40px #160d19;letter-spacing:-.046em;
 }
 .district-heading em,.district-overview em {color:var(--district-gold)}

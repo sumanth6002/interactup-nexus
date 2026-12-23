@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { createGzip } from "node:zlib";
 
 const root = resolve("out");
-const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".webmanifest":"application/manifest+json", ".png":"image/png", ".webp":"image/webp", ".svg":"image/svg+xml", ".woff2":"font/woff2", ".txt":"text/plain; charset=utf-8" };
+const types = { ".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".webmanifest":"application/manifest+json", ".png":"image/png", ".jpg":"image/jpeg", ".webp":"image/webp", ".svg":"image/svg+xml", ".woff2":"font/woff2", ".txt":"text/plain; charset=utf-8", ".xml":"application/xml; charset=utf-8" };
 export function createPreviewServer() {
   return createServer(async (req, res) => {
     let pathname;

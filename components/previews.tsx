@@ -54,6 +54,6 @@ export function PathPreview() {
   return <div>
     <div className="chips" aria-label="Suggested interests">{(Object.keys(tracks) as (keyof typeof tracks)[]).map((name) => <button className="chip" key={name} aria-pressed={track === name} onClick={() => setTrack(name)}>{name}</button>)}</div>
     <ol className="path-steps">{tracks[track].map((slug) => { const p = programmes.find((item) => item.slug === slug)!; return <li key={slug}><a href={"/programmes/" + slug + "/"}>{p.name}<ArrowUpRight size={16} aria-hidden /></a><p>{p.description}</p></li>; })}</ol>
-    <p className="source-note">An editorial route based on related skills. <a href="/pathways/">Find and compare opportunities <ArrowUpRight size={14} aria-hidden /></a></p>
+    <p className="source-note">Suggested programmes grouped by skill.</p>
   </div>;
 }

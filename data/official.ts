@@ -21,6 +21,8 @@ export const competitions = [
     description: "Make a case for an assigned position, respond in crossfire and tackle a surprise motion.",
     closes: "2026-12-24T00:00:00+05:30",
     href: "https://unstop.com/competitions/the-great-debate-delimitation-and-the-future-of-political-representation-interactup-1839490",
+    scheduleDisputed: true,
+    story: "/stories/great-debate/",
   },
   {
     name: "InteractUp NEXUS National Hackathon",
@@ -43,11 +45,6 @@ export const competitions = [
     closes: "2027-01-31T06:48:00+05:30",
     href: "https://unstop.com/competitions/valuation-vanguard-2026-live-mentorship-financial-modelling-and-valuation-from-basics-to-advanced-interactu-1839496",
   },
-] as const;
-
-export const eventRecaps = [
-  { title: "MockPress 2.0", type: "Video · LinkedIn", description: "Watch a participant respond to questions in a mock press conference.", href: "https://www.linkedin.com/posts/interactup_interactup-is-dedicated-to-nurturing-essential-activity-7425191412180140032-0ejw" },
-  { title: "The Intense Speaking Battle", type: "Event recap · LinkedIn", description: "See InteractUp’s national finale for debate, turncoat and impromptu speaking.", href: "https://www.linkedin.com/posts/interactup_interactup-theintensespeakingbattle-grandfinale-activity-7410599963849633792-IA9L" },
 ] as const;
 
 export const communityReach = { members: "6,000+", campuses: "45+" } as const;

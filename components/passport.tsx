@@ -27,10 +27,9 @@ export function Passport() {
   const recommendation = history.length ? nextSteps[history[0].kind] : ["/experiences/", "Try an Experience Lab tool"];
   return <div className="wrap content tool-layout">
     <aside className="panel tone-butter stack">
-      <div className="mono">PERSONAL PRACTICE RECORD</div>
-      <h2>Growth Passport</h2>
+      <h2>Your records</h2>
       <div className="two"><Stat label="Activity records" value={history.length} /><Stat label="Saved programmes" value={opportunities.length} /></div>
-      <Note>Practice and draft records belong to this browser. For official registrations or programme records, use InteractUp’s own channels.</Note>
+      <Note>Practice, drafts and saved programmes stay in this browser.</Note>
       <details><summary>Official competition progression</summary><Note>InteractUp’s published competition ladder pauses progression after a loss and retains the current level. See the <a href={official.home}>official site’s certificate streak system</a>.</Note></details>
       <Action href={recommendation[0]}>{recommendation[1]}</Action>
       <div className="actions"><button className="action action--outline" onClick={() => {

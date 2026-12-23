@@ -4,6 +4,8 @@ A competition concept for the **InteractUp Nexus National Hackathon**. Instead o
 
 > **[Live Deployment](https://interactup-nexus-two.vercel.app/)** · **[Documentation Index](docs/README.md)** · **[Final Release Audit](FINAL_AUDIT_REPORT.md)** · **[Walkthrough Script](docs/demo-script.md)**
 
+To review the feedback-driven edition locally, run `npm run build` and then `npm run preview`. Start at `/`, `/colleges/`, `/partners/` or `/stories/`. The local tag `checkpoint/nexus-submitted-2026-12-22` identifies the original submission.
+
 ![Programme Library, the first stop on the district route](docs/images/home-desktop.webp)
 
 [District map](docs/images/district-map.webp) · [Mobile entrance](docs/images/home-mobile.webp) · [Experience Lab](docs/images/experience-lab.webp) · [Institution Studio](docs/images/institution-studio.webp)
@@ -28,7 +30,7 @@ Every station in the 3D scene pairs an interactive physical model with a dedicat
 
 ## Engineering & Architecture
 
-- **Static-First Next.js App Router**: Pre-renders 38 static pages (`output: "export"`) into `out/`, including all 15 `/programmes/[slug]/` routes, with zero backend or API key requirements.
+- **Static-First Next.js App Router**: Exports 50 addressable pages into `out/`, including 15 programme detail pages and 12 source-backed stories, with zero backend or API key requirements.
 - **Persistent Single-Canvas 3D World**: One Three.js scene (`lib/district-renderer.ts`) stays mounted across route transitions, driving camera choreography, raycast map selection, instanced geometry, and on-demand rendering, with still image and HTML fallbacks when WebGL or motion is disabled.
 - **Browser-Native Capabilities**: Web Audio API microphone metering, HTML5 Canvas exports (Voice Receipt & AdMack posters), dynamically imported `jsPDF` cohort/chapter proposals, and versioned `localStorage` state synced across tabs.
 - **Self-Hosted Design System & Offline PWA**: Open-licensed fonts (`Anybody`, `Instrument Serif`, `Instrument Sans`, `IBM Plex Mono`) plus a content-hashed offline shell (`public/sw.js` + `scripts/prepare-offline.mjs`).
